@@ -3,12 +3,32 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "./schema";
 
-const url = process.env.DATABASE_URL || "file:./data/roottrace.db";
-if (url.startsWith("file:") && url !== "file::memory:") {
+function normalizeDbUrl(raw: string | undefined): string {
+  const cleaned = (raw ?? "").trim().replace(/^['"]+|['"]+$/g, "").trim();
+  if (!cleaned) return "file:./data/roottrace.db";
+  if (!cleaned.includes("://") && !cleaned.startsWith("file:") && cleaned !== ":memory:") {
+    return `libsql://${cleaned}`;
+  }
+  return cleaned;
+}
+
+function normalizeAuthToken(raw: string | undefined): string | undefined {
+  const cleaned = (raw ?? "")
+    .trim()
+    .replace(/^['"]+|['"]+$/g, "")
+    .replace(/^Bearer\s+/i, "")
+    .replace(/\s+/g, "");
+  return cleaned || undefined;
+}
+
+export const resolvedDbUrl = normalizeDbUrl(process.env.DATABASE_URL);
+const resolvedAuthToken = normalizeAuthToken(process.env.DATABASE_AUTH_TOKEN);
+
+if (resolvedDbUrl.startsWith("file:") && resolvedDbUrl !== "file::memory:") {
   mkdirSync("./data", { recursive: true });
 }
 
-const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
+const client = createClient({ url: resolvedDbUrl, authToken: resolvedAuthToken });
 export const db = drizzle(client, { schema });
 
 let initialization: Promise<void> | undefined;
