@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { getCourseModule } from "@/lib/course-loader";
+import { getCourseModule, getSourceManifest } from "@/lib/course-loader";
 
 const course = getCourseModule("cs-recursion-dp")!;
+const biology = getCourseModule("bio-action-potential")!;
 const node = course.nodes.find(entry => entry.id === "memoization")!;
 const teachBackText = "I cache the full state key.";
 const answerText = "Use the full state as the key.";
@@ -67,7 +68,7 @@ describe("API routes", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("returns six unvisited nodes, their manifest, and a reusable anonymous cookie", async () => {
+  it("returns both modules with their manifests, unvisited nodes, and a reusable anonymous cookie", async () => {
     const { GET } = await import("../modules/route");
     const suppliedId = randomUUID();
     const response = await GET(request("modules", undefined, suppliedId));
@@ -77,10 +78,16 @@ describe("API routes", () => {
     expect(sessionId).not.toBe(suppliedId);
     expect(sessionId.split("-")[2][0]).toBe("4");
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
-    expect(course.nodes).toHaveLength(6);
     expect(await response.json()).toEqual({
-      modules: [course], manifest: expect.objectContaining({ module_id: course.module_id, sources: expect.any(Array) }),
-      sessionId, nodeStates: Object.fromEntries(course.nodes.map(entry => [entry.id, "UNVISITED"])), history: [],
+      modules: [course, biology],
+      manifest: getSourceManifest(),
+      manifests: {
+        [course.module_id]: getSourceManifest(course.module_id),
+        [biology.module_id]: getSourceManifest(biology.module_id),
+      },
+      sessionId,
+      nodeStates: Object.fromEntries([...course.nodes, ...biology.nodes].map(entry => [entry.id, "UNVISITED"])),
+      history: [],
     });
     const repeat = await GET(request("modules", undefined, sessionId));
     expect(repeat.headers.get("Set-Cookie")).toBeNull();
@@ -91,6 +98,7 @@ describe("API routes", () => {
     { teachBackText: "   too short   " },
     { teachBackText: "a".repeat(1201) },
     { moduleId: "unknown" },
+    { moduleId: biology.module_id },
     { nodeId: "unknown" },
   ])("rejects invalid diagnosis input before calling the model", async (invalid) => {
     const { POST } = await import("../diagnose/route");
@@ -124,6 +132,38 @@ describe("API routes", () => {
       diagnosis_type: rawDiagnosis.diagnosis_type, evidence_id: rawDiagnosis.evidence_id,
       retest_question: rawDiagnosis.retest_question, retest_rubric: rawDiagnosis.retest_rubric,
       citation_verified: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("verifies a Biology misconception citation and records it under the Biology module", async () => {
+    const { POST } = await import("../diagnose/route");
+    const { GET } = await import("../modules/route");
+    const nodeId = "threshold-depolarization";
+    const studentQuote = "a stronger stimulus makes a taller spike";
+    const misconception = {
+      diagnosis_type: "CONCEPT_CONFUSION",
+      summary: "A stronger stimulus can increase firing frequency.",
+      evidence_id: "bio-threshold-depolarization-e2",
+      source_quote: "produces a spike of roughly the same height",
+      student_quote: studentQuote,
+      target_prereq_id: null,
+      retest_question: "What can increase during a sustained, stronger input?",
+      retest_rubric: "Identify how often the neuron fires.",
+    };
+    fetchMock.mockResolvedValueOnce(completion(misconception));
+    const response = await POST(request("diagnose", {
+      moduleId: biology.module_id, nodeId, teachBackText: `I think ${studentQuote} after crossing threshold.`,
+    }));
+    expect(response.status).toBe(200);
+    const body: unknown = await response.json();
+    expect(body).toMatchObject({ diagnosis: { ...misconception, citation_verified: true } });
+    const { attemptId } = z.object({ attemptId: z.string().uuid() }).parse(body);
+    const sessionId = z.string().uuid().parse(response.cookies.get("roottrace_sid")?.value);
+    const modulesResponse = await GET(request("modules", undefined, sessionId));
+    expect(await modulesResponse.json()).toMatchObject({
+      nodeStates: { [nodeId]: "CONCEPT_CONFUSION", [node.id]: "UNVISITED" },
+      history: [{ id: attemptId, module_id: biology.module_id, node_id: nodeId, citation_verified: true }],
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

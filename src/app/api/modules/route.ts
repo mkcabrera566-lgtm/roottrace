@@ -2,7 +2,7 @@ import { desc, eq, inArray, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { attempts, retests } from "@/db/schema";
-import { getSourceManifest, listModules } from "@/lib/course-loader";
+import { getSourceManifest, listModules, listSourceManifests } from "@/lib/course-loader";
 import { attachSessionCookie, getOrCreateSession } from "@/lib/session";
 import type { DiagnosisType, RetestVerdict } from "@/lib/types";
 
@@ -48,7 +48,9 @@ export async function GET(request: Request) {
 
   const history = selected.filter(({ sessionRank }) => sessionRank <= historyLimit)
     .map(({ attempt }) => ({ ...attempt, retests: gradesByAttempt.get(attempt.id) ?? [] }));
-  const response = NextResponse.json({ modules, manifest: getSourceManifest(), sessionId, nodeStates, history }, {
+  const response = NextResponse.json({
+    modules, manifest: getSourceManifest(), manifests: listSourceManifests(), sessionId, nodeStates, history,
+  }, {
     headers: { "Cache-Control": "private, no-store" },
   });
   if (isNew) attachSessionCookie(response, sessionId);

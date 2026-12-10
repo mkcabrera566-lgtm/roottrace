@@ -1,7 +1,19 @@
-import { buildEvidenceIndex } from "./course-loader";
 import type { CourseModule, EvidenceChunk, RawDiagnosis, RawRetest, VerifiedDiagnosis } from "./types";
 
 type Span = { start: number; end: number };
+
+export function buildEvidenceIndex(module: CourseModule): ReadonlyMap<string, EvidenceChunk> {
+  const index = new Map<string, EvidenceChunk>();
+  for (const node of module.nodes) {
+    for (const evidence of node.evidences) {
+      if (evidence.node_id !== node.id || index.has(evidence.evidence_id)) {
+        throw new Error(`Invalid or duplicate evidence ID: ${evidence.evidence_id}`);
+      }
+      index.set(evidence.evidence_id, evidence);
+    }
+  }
+  return index;
+}
 
 function normalizeCharacter(char: string): string {
   if (/\s/u.test(char)) return " ";

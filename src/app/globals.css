@@ -122,6 +122,14 @@ body {
 .toolbar-button:hover { background: #414c41; }
 .toolbar-button[aria-pressed="true"] { background: #fffdf6; color: var(--header); }
 .toolbar-button:focus-visible { box-shadow: 0 0 0 5px #fffdf6; }
+.module-switcher {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.module-switcher span { font-size: 0.82em; font-weight: 650; }
+.module-switcher select { display: block; max-width: 100%; appearance: auto; }
 .shortcut-popover {
   flex-basis: 100%;
   padding: 0.85rem 1rem;

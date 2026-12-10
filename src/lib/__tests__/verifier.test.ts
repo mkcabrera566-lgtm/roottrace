@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCourseModule } from "../course-loader";
+import { getCourseModule, getSourceManifest } from "../course-loader";
 import type { CourseModule, RawDiagnosis } from "../types";
 import { alignSpan, validateCourseDag, verifyDiagnosis, verifyRetestResult } from "../verifier";
 
@@ -45,7 +45,32 @@ describe("alignSpan", () => {
 });
 
 describe("validateCourseDag", () => {
-  it("orders the CS prerequisites before every dependent regardless of input order", () => {
+  it.each(["cs-recursion-dp", "bio-action-potential"])("loads and validates %s with matching provenance", moduleId => {
+    const course = getCourseModule(moduleId)!;
+    const manifest = getSourceManifest(moduleId)!;
+    expect(course.module_id).toBe(moduleId);
+    expect(course.nodes).toHaveLength(6);
+    expect(manifest).toMatchObject({ module_id: moduleId, title: course.title });
+    expect(Object.isFrozen(course)).toBe(true);
+    expect(Object.isFrozen(course.nodes)).toBe(true);
+
+    const evidence = course.nodes.flatMap(node => node.evidences);
+    expect(evidence).toHaveLength(12);
+    expect(new Set(evidence.map(chunk => chunk.evidence_id)).size).toBe(12);
+    for (const node of course.nodes) {
+      expect(node.evidences).toHaveLength(2);
+      expect(Object.isFrozen(node.evidences)).toBe(true);
+      expect(node.evidences.every(Object.isFrozen)).toBe(true);
+      expect(node.esl_terms.every(Object.isFrozen)).toBe(true);
+    }
+    for (const chunk of evidence) {
+      expect(manifest.sources).toContainEqual(expect.objectContaining({
+        source_id: chunk.source_ref,
+        license: "CC BY 4.0",
+        url: `./modules/${moduleId}.json`,
+      }));
+    }
+
     const result = validateCourseDag({ ...course, nodes: [...course.nodes].reverse() });
     expect(result.valid).toBe(true);
     expect(result.errors).toEqual([]);

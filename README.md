@@ -1,14 +1,15 @@
 # RootTrace
 
-RootTrace is a **Prerequisite-Grounded Diagnostic Teach-Back Studio** for **Ryze Hacks 2026**, in the **AI in Education / Undergraduate Division**. Learners explain a CS concept in their own words, trace a diagnosed gap to a prerequisite, and try a transfer question after revisiting the material.
+RootTrace is a **Prerequisite-Grounded Diagnostic Teach-Back Studio** for **Ryze Hacks 2026**, in the **AI in Education / Undergraduate Division**. Learners explain a concept in their own words, trace a diagnosed gap to a prerequisite, and try a transfer question after revisiting the material.
 
 ## How it works
 
-- **Immutable six-node CS prerequisite DAG.** The fixed course map covers recursion, the call stack, and dynamic programming.
+- **Two validated six-node prerequisite DAGs.** Use the course selector to switch between **Recursion, Call Stack & Dynamic Programming** (CS) and **Membrane Potential, Action Potentials & Synaptic Transmission** (Biology).
 - **P0–3 six-level deterministic evidence verifier.** Local checks verify the current node, evidence ID, evidence scope, source quote, student quote, and prerequisite target. Failed verification withholds citation highlighting and surfaces the reason in the audit panel.
 - **Prerequisite backtracking and locked-rubric transfer re-test.** A verified prerequisite gap links to the prerequisite concept. Re-test grading uses the question and rubric saved with the diagnosis.
 - **Before/after comparison.** The workspace displays the initial teach-back alongside the transfer answer and its verdict.
 - **Keyboard-first navigation and Readable Mode.** Use the Node Navigator and keyboard form shortcuts. Readable Mode increases text size, spacing, and contrast.
+- **Browser-native read-aloud.** In supported browsers, use **Listen** and **Stop** to hear the current concept or its verified diagnosis summary through the Web Speech API.
 
 ## AI tool disclosure
 
@@ -16,7 +17,7 @@ The team used **Gemini and Codex for coding assistance during the hackathon wind
 
 ## Content provenance
 
-The RootTrace team wrote the CS notes, evidence passages, worked examples, and glossary entries for this module and licenses them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The provenance audit records zero incorporated third-party text, figures, code, or translations in the course content. See the [source manifest](content/source_manifest.json).
+Both modules include original RootTrace course notes under CC BY 4.0. The provenance audit records zero incorporated third-party text, figures, code, or translations. The Biology notes were drafted with Codex and are pending human review. [Source manifest](content/source_manifest.json) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 ## Local development
 

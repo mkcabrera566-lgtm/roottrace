@@ -1,0 +1,44 @@
+# RootTrace — ≤3-Minute Demo Video Recording Script (Target: 2:45)
+
+> **Recording Setup**: 1920×1080 or 1440×900 browser window, clean fresh session (clear `roottrace_sid` cookie before recording so nodes start `Unvisited`), microphone clear, zero cuts or fake mocks — 100% real live AI responses.
+
+---
+
+## 0:00 – 0:25 | The Problem & Hook (25s)
+- **Visual**: Show RootTrace home screen at `Base Cases & Recursive Progress` (3-pane workspace: Concept Map on left, Teach-Back in center, Source Evidence on right).
+- **Narration**:
+  > "Students studying dense STEM courses often think they understand a topic because they recognize the notes—until an exam exposes a hidden prerequisite gap. Generic AI chatbots just give unstructured replies and often hallucinate citations. This is **RootTrace**: a prerequisite-grounded diagnostic teach-back studio that traces misconceptions back to verified source evidence and proves mastery with a locked transfer re-test."
+
+## 0:25 – 1:05 | Live AI Diagnosis + 6-Level Deterministic Verification (40s)
+- **Visual**:
+  1. Click **`Load Sample Misconception (Live AI Test)`** on `Base Cases & Recursive Progress` (student wrongly thinks recursive calls reuse one stack frame and overwrite `n`).
+  2. Click **`Run diagnosis`** (live call to DashScope `qwen-plus`).
+  3. Point to the result appearing across all 3 panes:
+     - **Left Pane**: Red animated arrow from `Activation Records & The Call Stack → Base Cases & Recursive Progress`.
+     - **Center Pane**: `Prerequisite gap` badge + verified student quote + **`Backtrack to Prerequisite: Activation Records & The Call Stack`** button.
+     - **Right Pane**: Yellow `<mark>` highlight on exact prerequisite evidence `cs-call-stack-e1`.
+  4. Open **Verification Audit & Provenance** drawer showing **6/6 green `Pass`** + `CC BY 4.0` Source Manifest.
+- **Narration**:
+  > "Watch what happens when a student explains base cases with a hidden call-stack misconception. RootTrace doesn't just chat back—it runs a real LLM diagnosis and then passes it through a 6-level deterministic server verifier: checking the evidence ID whitelist, prerequisite scope, exact quote alignment in both the textbook and the student's answer, and the immutable DAG whitelist. Every check passes, the exact prerequisite passage is highlighted, and the concept map traces the gap straight back to Call Stack."
+
+## 1:05 – 1:45 | Transfer Re-Test & Before / After Proof (40s)
+- **Visual**:
+  1. Scroll smoothly to **Transfer re-test** (`Locked question` generated from the diagnosis).
+  2. Paste/type an accurate answer explaining 3 distinct stack frames (`n = 3, 2, 1`) and click **`Submit re-test`**.
+  3. Show the live **`Fixed`** verdict, verified answer quote, and the **Before / After** comparison card (`Prerequisite gap → Fixed`) + Concept Map node turning emerald **`Fixed`**.
+- **Narration**:
+  > "Next, instead of passive reading, the student answers a locked transfer question graded against a stored rubric. RootTrace verifies the student's answer quote, marks the concept Fixed, and records a side-by-side Before and After comparison so students can see exactly what misconception they resolved."
+
+## 1:45 – 2:20 | Accessibility + Cross-Subject Generalization (35s)
+- **Visual**:
+  1. Toggle **`Readable Mode`** in the header (typography and contrast visibly expand), then toggle back.
+  2. Click **`Listen`** (browser-native Web Speech Read-Aloud, zero API cost) for 3 seconds, then **`Stop`**.
+  3. Click **`Keyboard Shortcuts`** (`Escape` to dismiss) and press `Tab` / `Enter` on the **Node Navigator** to show full keyboard-only operation.
+  4. Switch the Course Module dropdown/switcher to **Biology: Membrane Potential, Action Potentials & Synaptic Transmission** to show the second verified 6-node DAG.
+- **Narration**:
+  > "RootTrace is built for accessibility from day one: WCAG AA Readable Mode, zero-cost browser-native Read-Aloud, English–Chinese ESL glossaries, and 100% keyboard-only navigation. And because the engine is decoupled from any single subject, switching to our second verified module—Cellular Neurobiology—works with the exact same prerequisite-tracing pipeline."
+
+## 2:20 – 2:45 | Architecture, Testing & Closing (25s)
+- **Visual**: Briefly show the `Verification Audit & Provenance` drawer or README test badge (`65/65 Vitest tests passing`, Next.js 15 + Drizzle/libSQL + Turso Free Tier).
+- **Narration**:
+  > "Built from scratch during Ryze Hacks 2026 with Next.js 15, TypeScript, Drizzle/libSQL, and 65 automated tests—with full transparency on our AI tools and CC BY 4.0 content provenance. RootTrace turns passive studying into verified understanding. Thank you!"

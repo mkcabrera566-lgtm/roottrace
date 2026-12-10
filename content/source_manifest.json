@@ -1,16 +1,34 @@
 {
-  "module_id": "cs-recursion-dp",
-  "title": "Recursion, Call Stack & Dynamic Programming",
-  "sources": [
-    {
-      "source_id": "roottrace-recursion-dp-notes",
-      "title": "Recursion, Call Stack & Dynamic Programming",
-      "authors": ["RootTrace team (Ryze Hacks 2026)"],
-      "url": "./modules/cs-recursion-dp.json",
-      "license": "CC BY 4.0",
-      "attribution_notice": "Recursion, Call Stack & Dynamic Programming by the RootTrace team (Ryze Hacks 2026), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The module contains the original lecture notes.",
-      "third_party_copyright_audit": "All summaries, evidence passages, worked examples, and glossary entries were written for this module. No third-party text, figures, code, or translations were incorporated.",
-      "verified_at": "2026-12-10T08:28:55Z"
-    }
-  ]
+  "cs-recursion-dp": {
+    "module_id": "cs-recursion-dp",
+    "title": "Recursion, Call Stack & Dynamic Programming",
+    "sources": [
+      {
+        "source_id": "roottrace-recursion-dp-notes",
+        "title": "Recursion, Call Stack & Dynamic Programming",
+        "authors": ["RootTrace team (Ryze Hacks 2026)"],
+        "url": "./modules/cs-recursion-dp.json",
+        "license": "CC BY 4.0",
+        "attribution_notice": "Recursion, Call Stack & Dynamic Programming by the RootTrace team (Ryze Hacks 2026), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The module contains the original lecture notes.",
+        "third_party_copyright_audit": "All summaries, evidence passages, worked examples, and glossary entries were written for this module. No third-party text, figures, code, or translations were incorporated.",
+        "verified_at": "2026-12-10T08:28:55Z"
+      }
+    ]
+  },
+  "bio-action-potential": {
+    "module_id": "bio-action-potential",
+    "title": "Membrane Potential, Action Potentials & Synaptic Transmission",
+    "sources": [
+      {
+        "source_id": "roottrace-action-potential-notes",
+        "title": "Membrane Potential, Action Potentials & Synaptic Transmission",
+        "authors": ["RootTrace team (Ryze Hacks 2026)"],
+        "url": "./modules/bio-action-potential.json",
+        "license": "CC BY 4.0",
+        "attribution_notice": "Membrane Potential, Action Potentials & Synaptic Transmission by the RootTrace team (Ryze Hacks 2026), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The module contains original notes drafted for RootTrace with Codex.",
+        "third_party_copyright_audit": "The summaries, evidence passages, examples, and English–Chinese glossary were drafted for this module. No third-party text, figures, code, or translations were incorporated.",
+        "verified_at": null
+      }
+    ]
+  }
 }

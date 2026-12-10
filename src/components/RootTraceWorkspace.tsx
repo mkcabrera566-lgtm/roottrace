@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { NextResponse } from "next/server";
-import { ArrowRight, ChevronDown, FlaskConical, GitBranch, History, Keyboard, Lock, Send } from "lucide-react";
+import { ArrowRight, ChevronDown, FlaskConical, GitBranch, History, Keyboard, Lock, Send, Square, Volume2 } from "lucide-react";
 import { ConceptDagPanel, StatusPill } from "./ConceptDagPanel";
 import { EvidenceAuditPanel } from "./EvidenceAuditPanel";
 
@@ -18,6 +18,8 @@ type Pending = { kind: "diagnose" | "retest"; key: string };
 const samples: Partial<Record<string, string>> = {
   "base-case": "In sum(n), I think all recursive calls reuse the same stack frame and overwrite n. When the base case returns zero, the previous values of n are gone, so the waiting calls cannot add their own values.",
   memoization: "Memoization cannot help recursive Fibonacci because calls from different branches are different subproblems, even when they have the same argument. Each branch must compute fib(3) independently.",
+  "threshold-depolarization": "I think crossing threshold starts a spike, but a stimulus twice as strong pushes the same neuron to produce a spike twice as tall.",
+  "refractory-period": "During the absolute refractory period, I think a stronger stimulus can force the inactivated sodium channels to reopen and trigger another spike straight away.",
 };
 
 async function request<T>(url: string, body?: object, signal = AbortSignal.timeout(45_000)): Promise<T> {
@@ -52,6 +54,58 @@ function submitShortcut(event: KeyboardEvent<HTMLTextAreaElement>) {
   }
 }
 
+function ReadAloudButton({ text }: { text: string }) {
+  const [supported, setSupported] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const activeUtterance = useRef<SpeechSynthesisUtterance | null>(null);
+
+  useEffect(() => {
+    setSupported(Boolean(window.speechSynthesis) && typeof window.SpeechSynthesisUtterance === "function");
+  }, []);
+
+  useEffect(() => {
+    setSpeaking(false);
+    return () => {
+      if (activeUtterance.current) {
+        activeUtterance.current = null;
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [text]);
+
+  function toggleSpeech() {
+    const synth = window.speechSynthesis;
+    if (activeUtterance.current) {
+      activeUtterance.current = null;
+      synth.cancel();
+      setSpeaking(false);
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en";
+    function finish() {
+      if (activeUtterance.current !== utterance) return;
+      activeUtterance.current = null;
+      setSpeaking(false);
+    }
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    activeUtterance.current = utterance;
+    setSpeaking(true);
+    synth.speak(utterance);
+  }
+
+  if (!supported) return null;
+  return (
+    <button type="button" className="button" aria-label="Read aloud (Listen or Stop)" aria-pressed={speaking}
+      onClick={toggleSpeech}>
+      {speaking ? <Square size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
+      {speaking ? "Stop" : "Listen"}
+    </button>
+  );
+}
+
 export function RootTraceWorkspace() {
   const [data, setData] = useState<ModulesResponse>();
   const [health, setHealth] = useState<ReadyHealth | null>();
@@ -60,7 +114,8 @@ export function RootTraceWorkspace() {
   const [historyError, setHistoryError] = useState("");
   const [readable, setReadable] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedModuleId, setSelectedModuleId] = useState<string>();
+  const [selectedNodes, setSelectedNodes] = useState<Record<string, string>>({});
   const [teachDrafts, setTeachDrafts] = useState<Record<string, string>>({});
   const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
   const [diagnoses, setDiagnoses] = useState<Record<string, DiagnoseResponse & { teachBack: string }>>({});
@@ -99,7 +154,7 @@ export function RootTraceWorkspace() {
     if (focusTarget === "study") studyHeading.current?.focus();
     if (focusTarget === "teach-back") teachInput.current?.focus();
     if (focusTarget) setFocusTarget(undefined);
-  }, [focusTarget, selectedId]);
+  }, [focusTarget]);
 
   useEffect(() => {
     if (!showShortcuts) return;
@@ -114,8 +169,10 @@ export function RootTraceWorkspace() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [showShortcuts]);
 
-  const course = data?.modules.find(module => module.module_id === data.manifest.module_id) ?? data?.modules[0];
-  const node = course?.nodes.find(candidate => candidate.id === selectedId)
+  const course = data?.modules.find(module => module.module_id === (selectedModuleId ?? data.manifest.module_id))
+    ?? data?.modules[0];
+  const manifest = course && data?.manifests[course.module_id];
+  const node = course?.nodes.find(candidate => candidate.id === selectedNodes[course.module_id])
     ?? course?.nodes.find(candidate => candidate.id === "base-case") ?? course?.nodes[0];
   const liveDiagnosis = node ? diagnoses[node.id] : undefined;
   const savedAttempt = data?.history.find(attempt => attempt.module_id === course?.module_id && attempt.node_id === node?.id);
@@ -145,12 +202,13 @@ export function RootTraceWorkspace() {
     : health.llm_configured ? "Live AI configured" : "AI key missing";
 
   function selectNode(nodeId: string, focus?: "study" | "teach-back") {
-    setSelectedId(nodeId);
+    if (!course) return;
+    setSelectedNodes(current => ({ ...current, [course.module_id]: nodeId }));
     if (focus) setFocusTarget(focus);
   }
 
   function loadSample() {
-    const sampleNode = node && samples[node.id] ? node : course?.nodes.find(candidate => candidate.id === "base-case");
+    const sampleNode = node && samples[node.id] ? node : course?.nodes.find(candidate => samples[candidate.id]);
     if (!sampleNode) return;
     const sample = samples[sampleNode.id];
     if (!sample) return;
@@ -228,6 +286,15 @@ export function RootTraceWorkspace() {
             <div><h1>RootTrace</h1><p>Diagnostic teach-back studio</p></div>
           </div>
           <div className="header-actions">
+            {data && course && (
+              <label className="module-switcher">
+                <span>Course module</span>
+                <select className="button toolbar-button" value={course.module_id}
+                  onChange={event => setSelectedModuleId(event.target.value)}>
+                  {data.modules.map(module => <option key={module.module_id} value={module.module_id}>{module.title}</option>)}
+                </select>
+              </label>
+            )}
             <button type="button" className="button toolbar-button" aria-pressed={readable}
               onClick={() => setReadable(value => !value)}>Readable Mode</button>
             <button type="button" className="button toolbar-button" ref={shortcutsTrigger}
@@ -243,15 +310,17 @@ export function RootTraceWorkspace() {
           </div>
         </div>
       </header>
-      {data && course && node ? (
+      {data && course && node && manifest ? (
         <div className="workspace-grid">
-          <ConceptDagPanel course={course} nodeStates={nodeStates} currentNodeId={node.id}
+          <ConceptDagPanel key={course.module_id} course={course} nodeStates={nodeStates} currentNodeId={node.id}
             gapTargetId={gapTarget?.id} onSelect={selectNode} />
           <div className="study-pane">
             <section className="panel study-card" aria-labelledby="study-heading">
               <div className="study-meta">
                 <span className="level-tag">Level {node.level}</span>
                 <StatusPill status={nodeStates[node.id] ?? "UNVISITED"} />
+                <ReadAloudButton key={`${course.module_id}/${node.id}`}
+                  text={!unverified && diagnosisSummary ? diagnosisSummary : `${node.title}. ${node.summary}`} />
               </div>
               <h2 id="study-heading" ref={studyHeading} tabIndex={-1}>{node.title}</h2>
               <p>{node.summary}</p>
@@ -379,7 +448,7 @@ export function RootTraceWorkspace() {
               </details>
             </section>
           </div>
-          <EvidenceAuditPanel course={course} node={node} diagnosis={diagnosis} manifest={data.manifest} model={model} />
+          <EvidenceAuditPanel course={course} node={node} diagnosis={diagnosis} manifest={manifest} model={model} />
         </div>
       ) : (
         <div className="workspace-grid loading-layout">

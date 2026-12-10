@@ -1,0 +1,158 @@
+{
+  "module_id": "bio-action-potential",
+  "title": "Membrane Potential, Action Potentials & Synaptic Transmission",
+  "nodes": [
+    {
+      "id": "resting-potential",
+      "title": "Resting Membrane Potential & Ion Gradients",
+      "summary": "At rest, a neuron's interior is electrically negative relative to its exterior. Ion gradients and the membrane's greater resting permeability to potassium than to sodium help set this voltage.",
+      "level": 0,
+      "prereq_ids": [],
+      "evidences": [
+        {
+          "evidence_id": "bio-resting-potential-e1",
+          "node_id": "resting-potential",
+          "text": "A resting neuron has more potassium inside than outside and more sodium outside than inside. Potassium can move outward through open leak channels, leaving the inside more negative. The resulting electrical force pulls potassium inward, opposing its outward concentration drive.",
+          "source_ref": "roottrace-action-potential-notes"
+        },
+        {
+          "evidence_id": "bio-resting-potential-e2",
+          "node_id": "resting-potential",
+          "text": "A small sodium leak pulls the resting voltage away from the value at which potassium alone would have no net flow. Over time, the sodium-potassium pump uses ATP to export three sodium ions and import two potassium ions per cycle, maintaining the gradients despite ongoing leaks.",
+          "source_ref": "roottrace-action-potential-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "membrane potential", "plain_en": "The voltage inside a cell measured relative to the outside.", "zh_gloss": "膜电位" },
+        { "term": "ion gradient", "plain_en": "A difference in the amount of an ion per unit volume across the membrane.", "zh_gloss": "离子浓度梯度" }
+      ]
+    },
+    {
+      "id": "ion-channels",
+      "title": "Voltage-Gated Sodium & Potassium Channels",
+      "summary": "Depolarization activates sodium channels quickly and potassium channels more slowly. Sodium channels then inactivate, while outward potassium current helps bring the voltage back down.",
+      "level": 1,
+      "prereq_ids": ["resting-potential"],
+      "evidences": [
+        {
+          "evidence_id": "bio-ion-channels-e1",
+          "node_id": "ion-channels",
+          "text": "When the membrane depolarizes, voltage-gated sodium channels can open rapidly, allowing sodium to enter down its electrochemical gradient. Soon after opening, many of those channels enter an inactivated state. They must recover as the membrane repolarizes before they can open again.",
+          "source_ref": "roottrace-action-potential-notes"
+        },
+        {
+          "evidence_id": "bio-ion-channels-e2",
+          "node_id": "ion-channels",
+          "text": "Delayed voltage-gated potassium channels open more slowly in response to depolarization. The resulting outward potassium current repolarizes the membrane. If these channels remain open after the voltage passes its resting value, the membrane can briefly become more negative than it was at rest.",
+          "source_ref": "roottrace-action-potential-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "voltage-gated channel", "plain_en": "A pore whose chance of opening depends on the membrane voltage.", "zh_gloss": "电压门控离子通道" },
+        { "term": "inactivation", "plain_en": "A temporary channel state in which ions cannot pass and the channel cannot reopen until it recovers.", "zh_gloss": "失活" }
+      ]
+    },
+    {
+      "id": "threshold-depolarization",
+      "title": "Threshold & All-or-Nothing Depolarization",
+      "summary": "An action potential begins when incoming sodium current drives enough depolarization to open still more sodium channels. Under similar conditions, a stronger input can change when or how often spikes occur while each spike stays roughly the same size.",
+      "level": 2,
+      "prereq_ids": ["ion-channels"],
+      "evidences": [
+        {
+          "evidence_id": "bio-threshold-depolarization-e1",
+          "node_id": "threshold-depolarization",
+          "text": "Below threshold, a brief input can produce a graded voltage change that fades. At threshold, sodium entry depolarizes the membrane enough to open more voltage-gated sodium channels. Those channels admit more sodium, creating the positive feedback that drives the rapid rise of a spike.",
+          "source_ref": "roottrace-action-potential-notes"
+        },
+        {
+          "evidence_id": "bio-threshold-depolarization-e2",
+          "node_id": "threshold-depolarization",
+          "text": "Once a spike has begun, its size depends mainly on ion gradients and channel behavior. In a neuron starting from the same state, a stronger input that also crosses threshold produces a spike of roughly the same height. A sustained stronger input can instead make the neuron fire more often.",
+          "source_ref": "roottrace-action-potential-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "threshold", "plain_en": "The point where the voltage change becomes self-amplifying and triggers a spike.", "zh_gloss": "阈值" },
+        { "term": "depolarization", "plain_en": "A change that makes the inside of the cell less negative or more positive.", "zh_gloss": "去极化" },
+        { "term": "all-or-nothing", "plain_en": "A spike is triggered or it is not, and a triggered spike has a characteristic size under similar conditions.", "zh_gloss": "全或无" }
+      ]
+    },
+    {
+      "id": "action-potential-propagation",
+      "title": "Action Potential Propagation Along the Axon",
+      "summary": "A spike generates local current that depolarizes the next region of the axon. Voltage-gated channels regenerate the spike as it travels.",
+      "level": 3,
+      "prereq_ids": ["threshold-depolarization"],
+      "evidences": [
+        {
+          "evidence_id": "bio-action-potential-propagation-e1",
+          "node_id": "action-potential-propagation",
+          "text": "When sodium enters one region of an axon during a spike, local current spreads along the axon and depolarizes nearby membrane. If the region ahead reaches threshold, its own voltage-gated sodium channels open and regenerate the spike there. Each new spike is powered by local ion movement across the membrane.",
+          "source_ref": "roottrace-action-potential-notes"
+        },
+        {
+          "evidence_id": "bio-action-potential-propagation-e2",
+          "node_id": "action-potential-propagation",
+          "text": "Myelin increases membrane resistance and reduces membrane capacitance along covered axon segments. This lets depolarizing current spread farther and charge the membrane more rapidly. The spike is regenerated at each node of Ranvier, where voltage-gated sodium channels are concentrated.",
+          "source_ref": "roottrace-action-potential-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "propagation", "plain_en": "The spread of a signal along the axon as nearby membrane generates new spikes.", "zh_gloss": "传导" },
+        { "term": "node of Ranvier", "plain_en": "A short gap in the myelin where the axon regenerates the spike.", "zh_gloss": "郎飞结" }
+      ]
+    },
+    {
+      "id": "refractory-period",
+      "title": "Refractory Periods & Unidirectional Conduction",
+      "summary": "After a spike, sodium channels need time to recover and potassium current may still be elevated. These conditions limit how soon another spike can occur and prevent a traveling spike from immediately re-exciting the region behind it.",
+      "level": 4,
+      "prereq_ids": ["ion-channels", "action-potential-propagation"],
+      "evidences": [
+        {
+          "evidence_id": "bio-refractory-period-e1",
+          "node_id": "refractory-period",
+          "text": "During the absolute refractory period, too many voltage-gated sodium channels are inactivated to support another spike, even with a stronger stimulus. During the relative refractory period, more sodium channels have recovered, but remaining sodium channel inactivation or elevated potassium conductance can make a stronger stimulus necessary.",
+          "source_ref": "roottrace-action-potential-notes"
+        },
+        {
+          "evidence_id": "bio-refractory-period-e2",
+          "node_id": "refractory-period",
+          "text": "Current from an active patch can spread both ways along an axon. The membrane behind a traveling spike has just fired and is refractory, while the resting membrane ahead can reach threshold and fire. If a resting axon is stimulated in its middle, spikes can initially travel in both directions because neither neighboring region has just fired.",
+          "source_ref": "roottrace-action-potential-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "absolute refractory period", "plain_en": "The time after firing when another spike is impossible.", "zh_gloss": "绝对不应期" },
+        { "term": "relative refractory period", "plain_en": "The time after firing when another spike is possible with a stronger stimulus.", "zh_gloss": "相对不应期" }
+      ]
+    },
+    {
+      "id": "synaptic-transmission",
+      "title": "Chemical Synaptic Transmission",
+      "summary": "A spike at the axon terminal opens calcium channels. Incoming calcium triggers neurotransmitter release, and receptors on the receiving cell determine how it responds.",
+      "level": 5,
+      "prereq_ids": ["action-potential-propagation"],
+      "evidences": [
+        {
+          "evidence_id": "bio-synaptic-transmission-e1",
+          "node_id": "synaptic-transmission",
+          "text": "An arriving spike depolarizes the presynaptic terminal and opens voltage-gated calcium channels. Calcium enters and binds to a sensor that promotes fusion of nearby synaptic vesicles with the terminal membrane. Fusion releases neurotransmitter into the synaptic cleft.",
+          "source_ref": "roottrace-action-potential-notes"
+        },
+        {
+          "evidence_id": "bio-synaptic-transmission-e2",
+          "node_id": "synaptic-transmission",
+          "text": "Neurotransmitter diffuses across the cleft and binds to postsynaptic receptors. Some receptors open ion channels directly, changing the receiving cell's voltage or how strongly it responds to other inputs. The receptor and the ions that can pass through its channel help determine whether the receiving cell becomes more or less likely to fire.",
+          "source_ref": "roottrace-action-potential-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "synaptic vesicle", "plain_en": "A small membrane-bound packet that stores neurotransmitter for release.", "zh_gloss": "突触囊泡" },
+        { "term": "synaptic cleft", "plain_en": "The narrow gap that neurotransmitter crosses between cells.", "zh_gloss": "突触间隙" },
+        { "term": "postsynaptic receptor", "plain_en": "A protein on the receiving cell that responds to a neurotransmitter.", "zh_gloss": "突触后受体" }
+      ]
+    }
+  ]
+}

@@ -42,7 +42,7 @@ const SourceSchema = z.object({
   license: nonEmptyString,
   attribution_notice: nonEmptyString,
   third_party_copyright_audit: nonEmptyString,
-  verified_at: z.string().datetime({ offset: true }),
+  verified_at: z.string().datetime({ offset: true }).nullable(),
 }).readonly();
 
 export const SourceManifestSchema = z.object({

@@ -112,7 +112,8 @@ export function EvidenceAuditPanel({ course, node, diagnosis, manifest, model }:
               <dt>Third-party copyright audit</dt><dd>{source.third_party_copyright_audit}</dd>
               <dt>Source ID</dt><dd>{source.source_id}</dd>
               <dt>Source URL</dt><dd>{source.url}</dd>
-              <dt>Verified at</dt><dd><time dateTime={source.verified_at}>{source.verified_at}</time></dd>
+              <dt>Human review</dt>
+              <dd>{source.verified_at ? <time dateTime={source.verified_at}>{source.verified_at}</time> : "Pending"}</dd>
             </dl>
           ))}
         </div>
