@@ -5,6 +5,12 @@
 > **Secondary Alignment**: Accessible Education & Best Design  
 > **Submission ID**: `[PASTE YOUR RYZE-XXXXXX HERE]`
 
+**Live Demo URL** <https://roottrace-9iqy.onrender.com>
+
+**GitHub Repo URL** <https://github.com/mkcabrera566-lgtm/roottrace>
+
+Judges, the demo runs on Render Free. The first load after inactivity may take about 30–50 seconds to wake up.
+
 ---
 
 ## Tagline (≤ 120 chars)
@@ -32,9 +38,9 @@ We built **RootTrace** to turn passive reading into an evidence-verified diagnos
 ## How we built it
 - **Full-Stack Framework**: Next.js 15 (App Router), React 19, TypeScript (strict mode), Tailwind CSS v4.
 - **Interactive Concept Graph**: `@xyflow/react` with deterministic layered coordinates + synchronized accessible keyboard list.
-- **Data & Persistence**: Drizzle ORM + `@libsql/client` (local SQLite file in development, Turso Free Tier in production) with anonymous HTTP-only cookie sessions and atomic SQLite quota reservation (20 calls/session/day, 30 req/IP/hour).
+- **Data & Persistence**: Drizzle ORM + `@libsql/client` (local SQLite file in development, Render Free Web Service with Turso Free Tier in production) with anonymous HTTP-only cookie sessions and atomic SQLite quota reservation (20 calls/session/day, 30 req/IP/hour).
 - **LLM & Verification Pipeline**: Server-only OpenAI-compatible JSON Object client (`qwen-plus`) + Zod schema validation + `AbortController` timeout + bounded 1-retry recovery + deterministic 6-check verifier (`src/lib/verifier.ts`).
-- **Testing**: 65 automated Vitest tests covering span alignment, Kahn DAG cycle detection, all 6 verification failure modes, LLM timeout/malformed-JSON recovery, and in-memory SQLite API route integration tests.
+- **Testing**: 85 automated Vitest tests covering database configuration normalization, span alignment, Kahn DAG cycle detection, all 6 verification failure modes, LLM timeout/malformed-JSON recovery, and in-memory SQLite API route integration tests.
 
 ## Challenges we ran into
 - **LLM routing vs. evidence scope mismatch**: During live smoke testing, the model sometimes cited prerequisite evidence while labeling the issue as `CONCEPT_CONFUSION`. Instead of loosening our verifier, we tightened the system prompt's explicit routing contract so the verifier's 6/6 checks remained 100% strict.
@@ -44,7 +50,7 @@ We built **RootTrace** to turn passive reading into an evidence-verified diagnos
 ## Accomplishments that we're proud of
 - Zero fake/static AI mocks: every diagnosis, `<mark>` highlight, and re-test verdict runs live against a real LLM and passes through our deterministic 6-check verifier.
 - Full transparency: judges can open the **Verification Audit & Provenance** drawer on any diagnosis to inspect all 6 deterministic pass/fail checks, runtime model mode, and `CC BY 4.0` content attribution.
-- 65/65 passing automated tests, zero TypeScript errors, and verified live E2E closed loops on both CS and Biology modules.
+- All 85 automated tests passed with zero TypeScript errors. In production, `/api/health` returned 200 with `db: "ready"`, and `/api/modules` returned 200 with two six-node modules. The live CS teach-back returned `PREREQUISITE_GAP` for `call-stack` with all six deterministic checks passing. `/api/diagnose` and `/api/retest` both returned 200, the re-test returned `quote_verified: true`, and session history persisted in Turso.
 
 ## Honest AI Tool Disclosure (Ryze Hacks 2026 Rules)
 - **Development Assistance**: We used **Gemini** (architecture, design review, verification oversight) and **OpenAI Codex CLI** (`gpt-6.2-sol`, `gpt-6.2-astra`) as AI coding assistants during the official hackathon window (after Dec 10, 2026 16:00 BJT). All architecture decisions, deterministic verification logic, tests, and code were reviewed, executed, and verified by our team.

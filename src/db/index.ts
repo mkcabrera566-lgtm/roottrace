@@ -3,7 +3,7 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "./schema";
 
-function normalizeDbUrl(raw: string | undefined): string {
+export function normalizeDbUrl(raw: string | undefined): string {
   const cleaned = (raw ?? "").trim().replace(/^['"]+|['"]+$/g, "").trim();
   if (!cleaned) return "file:./data/roottrace.db";
   if (!cleaned.includes("://") && !cleaned.startsWith("file:") && cleaned !== ":memory:") {
@@ -12,10 +12,11 @@ function normalizeDbUrl(raw: string | undefined): string {
   return cleaned;
 }
 
-function normalizeAuthToken(raw: string | undefined): string | undefined {
+export function normalizeAuthToken(raw: string | undefined): string | undefined {
   const cleaned = (raw ?? "")
     .trim()
     .replace(/^['"]+|['"]+$/g, "")
+    .trim()
     .replace(/^Bearer\s+/i, "")
     .replace(/\s+/g, "");
   return cleaned || undefined;

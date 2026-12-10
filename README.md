@@ -1,5 +1,11 @@
 # RootTrace
 
+**Live Demo** [roottrace-9iqy.onrender.com](https://roottrace-9iqy.onrender.com)
+
+**GitHub Repository** [mkcabrera566-lgtm/roottrace](https://github.com/mkcabrera566-lgtm/roottrace)
+
+Judges, the demo runs on Render Free. The first load after inactivity may take about 30–50 seconds to wake up.
+
 RootTrace is a **Prerequisite-Grounded Diagnostic Teach-Back Studio** for **Ryze Hacks 2026**, in the **AI in Education / Undergraduate Division**. Learners explain a concept in their own words, trace a diagnosed gap to a prerequisite, and try a transfer question after revisiting the material.
 
 ## How it works
@@ -26,6 +32,10 @@ Both modules include original RootTrace course notes under CC BY 4.0. The proven
 2. Copy `.env.example` to `.env.local` and set `LLM_API_KEY` for live diagnosis and re-tests. Keep `DATABASE_URL=file:./data/roottrace.db` to use local SQLite via libSQL.
 3. Run `npm run dev` and open `http://localhost:3000`.
 4. Run `npm test` for the test suite and `npm run build` for the production build.
+
+## Deploy on Render Free with Turso Free Tier
+
+The live demo uses the Render Free Web Service defined in [`render.yaml`](render.yaml), Turso Free Tier for libSQL, and DashScope `qwen-plus`. Set `DATABASE_URL` and `DATABASE_AUTH_TOKEN` from Turso and `LLM_API_KEY` from DashScope in Render. The service uses `/api/health` for its health check.
 
 ## Deploy on Vercel with Turso Free Tier
 

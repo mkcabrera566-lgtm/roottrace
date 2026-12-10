@@ -1,5 +1,9 @@
 # RootTrace — ≤3-Minute Demo Video Recording Script (Target: 2:45)
 
+**Live Demo URL** <https://roottrace-9iqy.onrender.com>
+
+**GitHub Repo URL** <https://github.com/mkcabrera566-lgtm/roottrace>
+
 > **Recording Setup**: 1920×1080 or 1440×900 browser window, clean fresh session (clear `roottrace_sid` cookie before recording so nodes start `Unvisited`), microphone clear, zero cuts or fake mocks — 100% real live AI responses.
 
 ---
@@ -39,6 +43,6 @@
   > "RootTrace is built for accessibility from day one: WCAG AA Readable Mode, zero-cost browser-native Read-Aloud, English–Chinese ESL glossaries, and 100% keyboard-only navigation. And because the engine is decoupled from any single subject, switching to our second verified module—Cellular Neurobiology—works with the exact same prerequisite-tracing pipeline."
 
 ## 2:20 – 2:45 | Architecture, Testing & Closing (25s)
-- **Visual**: Briefly show the `Verification Audit & Provenance` drawer or README test badge (`65/65 Vitest tests passing`, Next.js 15 + Drizzle/libSQL + Turso Free Tier).
+- **Visual**: Briefly show the `Verification Audit & Provenance` drawer or the terminal summary showing all 85 Vitest tests passing.
 - **Narration**:
-  > "Built from scratch during Ryze Hacks 2026 with Next.js 15, TypeScript, Drizzle/libSQL, and 65 automated tests—with full transparency on our AI tools and CC BY 4.0 content provenance. RootTrace turns passive studying into verified understanding. Thank you!"
+  > "We built RootTrace during Ryze Hacks 2026 with Next.js 15, TypeScript, and Drizzle/libSQL. All 85 automated tests pass. Our submission lists the AI tools we used and documents the CC BY 4.0 course content. Thank you!"
