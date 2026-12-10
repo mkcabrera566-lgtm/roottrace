@@ -7,6 +7,8 @@ import { getCourseModule } from "@/lib/course-loader";
 import { diagnoseWithLlm } from "@/lib/llm-client";
 import { attachSessionCookie, checkAndRecordLlmQuota, getOrCreateSession, getRequestIp } from "@/lib/session";
 
+export const maxDuration = 30;
+
 const BodySchema = z.object({
   moduleId: z.string(),
   nodeId: z.string(),

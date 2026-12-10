@@ -8,6 +8,8 @@ import { getCourseModule } from "@/lib/course-loader";
 import { gradeRetestWithLlm } from "@/lib/llm-client";
 import { attachSessionCookie, checkAndRecordLlmQuota, getOrCreateSession, getRequestIp } from "@/lib/session";
 
+export const maxDuration = 30;
+
 const BodySchema = z.object({
   attemptId: z.string(),
   answerText: z.string().trim().min(5).max(800),

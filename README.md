@@ -8,6 +8,7 @@ RootTrace is a **Prerequisite-Grounded Diagnostic Teach-Back Studio** for **Ryze
 - **P0–3 six-level deterministic evidence verifier.** Local checks verify the current node, evidence ID, evidence scope, source quote, student quote, and prerequisite target. Failed verification withholds citation highlighting and surfaces the reason in the audit panel.
 - **Prerequisite backtracking and locked-rubric transfer re-test.** A verified prerequisite gap links to the prerequisite concept. Re-test grading uses the question and rubric saved with the diagnosis.
 - **Before/after comparison.** The workspace displays the initial teach-back alongside the transfer answer and its verdict.
+- **Verified Study Report export.** Download a Markdown report of the selected module’s recent session attempts, citation verification results, and transfer re-tests directly from the browser.
 - **Keyboard-first navigation and Readable Mode.** Use the Node Navigator and keyboard form shortcuts. Readable Mode increases text size, spacing, and contrast.
 - **Browser-native read-aloud.** In supported browsers, use **Listen** and **Stop** to hear the current concept or its verified diagnosis summary through the Web Speech API.
 
@@ -30,4 +31,4 @@ Both modules include original RootTrace course notes under CC BY 4.0. The proven
 
 1. Create a libSQL database on the Turso Free Tier. With the Turso CLI, run `turso db create roottrace`, `turso db show roottrace --url`, and `turso db tokens create roottrace` to get the database URL and a write-capable token. [Turso quickstart](https://docs.turso.tech/quickstart)
 2. Import the repository into Vercel using the Next.js preset. Set `DATABASE_URL` to the Turso `libsql://` URL and `DATABASE_AUTH_TOKEN` to the token. Also set the server-side `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` for a provider that supports JSON Object mode. See [`.env.example`](.env.example) and [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables).
-3. Deploy and open `/api/health` on the deployment. The app initializes its tables and reports `db: "ready"` when the database is reachable. Submit a teach-back to verify the model connection.
+3. Deploy and run `npm run verify:deploy -- <url>` to check database readiness, LLM configuration, module counts, and the `nosniff` response header. Submit a teach-back to verify the model connection.

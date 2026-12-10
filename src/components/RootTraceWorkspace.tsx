@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { NextResponse } from "next/server";
 import { ArrowRight, ChevronDown, FlaskConical, GitBranch, History, Keyboard, Lock, Send, Square, Volume2 } from "lucide-react";
+import { buildStudyReportMarkdown } from "@/lib/export-report";
 import { ConceptDagPanel, StatusPill } from "./ConceptDagPanel";
 import { EvidenceAuditPanel } from "./EvidenceAuditPanel";
 
@@ -172,6 +173,7 @@ export function RootTraceWorkspace() {
   const course = data?.modules.find(module => module.module_id === (selectedModuleId ?? data.manifest.module_id))
     ?? data?.modules[0];
   const manifest = course && data?.manifests[course.module_id];
+  const hasModuleHistory = data?.history.some(attempt => attempt.module_id === course?.module_id) ?? false;
   const node = course?.nodes.find(candidate => candidate.id === selectedNodes[course.module_id])
     ?? course?.nodes.find(candidate => candidate.id === "base-case") ?? course?.nodes[0];
   const liveDiagnosis = node ? diagnoses[node.id] : undefined;
@@ -215,6 +217,19 @@ export function RootTraceWorkspace() {
     setTeachDrafts(drafts => ({ ...drafts, [sampleNode.id]: sample }));
     setErrors(current => ({ ...current, [sampleNode.id]: "" }));
     selectNode(sampleNode.id, "teach-back");
+  }
+
+  function exportStudyReport() {
+    if (!data || !course || !manifest || !hasModuleHistory) return;
+    const markdown = buildStudyReportMarkdown({ course, history: data.history, manifest });
+    const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `roottrace-${course.module_id}-report.md`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
   }
 
   async function refreshHistory() {
@@ -416,7 +431,12 @@ export function RootTraceWorkspace() {
             )}
 
             <section className="panel comparison-card" aria-labelledby="comparison-heading">
-              <h2 id="comparison-heading">Before / After</h2>
+              <div className="section-heading">
+                <h2 id="comparison-heading">Before / After</h2>
+                <button type="button" className="button" disabled={!hasModuleHistory} onClick={exportStudyReport}>
+                  Export Study Report (.md)
+                </button>
+              </div>
               {diagnosis && beforeText ? (
                 <div className="comparison-grid">
                   <div><h3>Initial Teach-Back</h3><StatusPill status={diagnosis.diagnosis_type} /><p>{beforeText}</p></div>
