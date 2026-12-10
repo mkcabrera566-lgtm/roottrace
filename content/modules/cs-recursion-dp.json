@@ -1,0 +1,156 @@
+{
+  "module_id": "cs-recursion-dp",
+  "title": "Recursion, Call Stack & Dynamic Programming",
+  "nodes": [
+    {
+      "id": "call-stack",
+      "title": "Activation Records & The Call Stack",
+      "summary": "Each active call has its own frame, which holds the state needed to run that call and resume its caller. Nested calls return in reverse order.",
+      "level": 0,
+      "prereq_ids": [],
+      "evidences": [
+        {
+          "evidence_id": "cs-call-stack-e1",
+          "node_id": "call-stack",
+          "text": "In the call-stack model, entering a function pushes an activation record containing its parameters, local state, and the information needed to return to its caller. When a function calls itself, the new invocation gets its own frame, so assigning to a local variable in the new invocation does not replace the caller's local variable.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        },
+        {
+          "evidence_id": "cs-call-stack-e2",
+          "node_id": "call-stack",
+          "text": "While a callee runs, its caller's frame remains on the stack at the point where it is waiting for the result. If sum(3) is evaluating 3 + sum(2), returning 3 from sum(2) removes that frame and lets sum(3) resume the addition and return 6.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "activation record", "plain_en": "The saved information for one running function call.", "zh_gloss": "活动记录（栈帧）" },
+        { "term": "unwind", "plain_en": "Return from nested calls and remove their frames one at a time.", "zh_gloss": "栈展开（逐层返回）" }
+      ]
+    },
+    {
+      "id": "base-case",
+      "title": "Base Cases & Recursive Progress",
+      "summary": "A base case answers a small input directly. Every recursive branch needs to make progress toward a base case so the calls eventually stop.",
+      "level": 1,
+      "prereq_ids": ["call-stack"],
+      "evidences": [
+        {
+          "evidence_id": "cs-base-case-e1",
+          "node_id": "base-case",
+          "text": "A base case returns a result without making another recursive call, which starts the return chain. For a function that adds the integers from 1 to n, the case n = 0 returns 0 because there are no integers left to add. The waiting frames then add their saved values of n to the results they receive.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        },
+        {
+          "evidence_id": "cs-base-case-e2",
+          "node_id": "base-case",
+          "text": "To prove that recursive calls terminate, choose a nonnegative integer measure and show that every recursive call strictly decreases it. With base case n = 0 and valid inputs n >= 0, calling with n - 1 from each positive n works. Calling with n - 2 would skip zero for odd inputs, so those inputs would eventually leave the valid domain instead of reaching the base case.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "base case", "plain_en": "An input the function can answer directly.", "zh_gloss": "基本情形（递归终止条件）" },
+        { "term": "termination", "plain_en": "The process eventually stops for each valid input.", "zh_gloss": "终止性" }
+      ]
+    },
+    {
+      "id": "recursion-tree",
+      "title": "Recursion Trees & Exponential Branching",
+      "summary": "A recursion tree shows every call made during one execution. Repeated branching can make total work grow exponentially even when the call stack grows linearly.",
+      "level": 2,
+      "prereq_ids": ["base-case"],
+      "evidences": [
+        {
+          "evidence_id": "cs-recursion-tree-e1",
+          "node_id": "recursion-tree",
+          "text": "A recursion tree gives each invocation its own vertex and draws an edge from it to each call it makes. Calls with equal arguments still appear as separate vertices because each one ran separately. In a sequential traversal, the largest number of active frames is the number of vertices along the deepest root-to-leaf path.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        },
+        {
+          "evidence_id": "cs-recursion-tree-e2",
+          "node_id": "recursion-tree",
+          "text": "If every call at depths 0 through d - 1 makes two calls and the calls at depth d are base cases, depth k contains 2^k calls. The tree therefore contains 2^(d + 1) - 1 calls, while its longest active call chain uses only d + 1 frames. With constant work per call apart from its children, the total running time grows exponentially in d.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "recursion tree", "plain_en": "A diagram that shows each call and the calls it makes.", "zh_gloss": "递归树" },
+        { "term": "exponential growth", "plain_en": "Growth by a constant factor, such as doubling, for each additional level.", "zh_gloss": "指数增长" }
+      ]
+    },
+    {
+      "id": "overlapping-subproblems",
+      "title": "Overlapping Subproblems",
+      "summary": "Subproblems overlap when different branches ask for the same state. A state includes everything needed to determine its answer.",
+      "level": 3,
+      "prereq_ids": ["recursion-tree"],
+      "evidences": [
+        {
+          "evidence_id": "cs-overlapping-subproblems-e1",
+          "node_id": "overlapping-subproblems",
+          "text": "In naive Fibonacci recursion, F(5) calls F(4) and F(3), and F(4) also calls F(3). Both occurrences of F(3) need the same result and expand into the same smaller calls, so computing F(3) once can eliminate the repeated subtree.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        },
+        {
+          "evidence_id": "cs-overlapping-subproblems-e2",
+          "node_id": "overlapping-subproblems",
+          "text": "A subproblem state must encode every input that can change the answer under the same problem instance. When counting ways to reach a target sum using a suffix of a fixed list of coins, the remaining sum and the starting index together identify a state. Two calls with the same remaining sum can have different answers if they start at different indices.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "overlapping subproblems", "plain_en": "The same smaller problem comes up in more than one branch.", "zh_gloss": "重叠子问题" },
+        { "term": "state", "plain_en": "The input values that identify one smaller problem.", "zh_gloss": "状态" }
+      ]
+    },
+    {
+      "id": "memoization",
+      "title": "Top-Down Memoization",
+      "summary": "Start from the requested state and recursively compute only the states it needs. Save each completed result so later calls for the same state can return it directly.",
+      "level": 4,
+      "prereq_ids": ["overlapping-subproblems"],
+      "evidences": [
+        {
+          "evidence_id": "cs-memoization-e1",
+          "node_id": "memoization",
+          "text": "Before expanding a recursive call, check whether its full state key is present in a cache shared by all calls in the computation. On a hit, return the saved result. On a miss, compute the result from the base case or smaller states, save it, and return it; a stored answer of zero is still a hit.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        },
+        {
+          "evidence_id": "cs-memoization-e2",
+          "node_id": "memoization",
+          "text": "For Fibonacci starting from F(n), there are at most n + 1 distinct states, one for each integer from 0 through n. With constant-time cache operations and arithmetic, each state adds constant work beyond the calls to its at most two dependencies, so memoized Fibonacci uses O(n) time. The cache avoids repeated work, while the first descent can still use O(n) stack frames.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "memoization", "plain_en": "Saving a computed answer so the same state can reuse it.", "zh_gloss": "记忆化" },
+        { "term": "cache hit", "plain_en": "The cache already contains an answer for the requested state.", "zh_gloss": "缓存命中" }
+      ]
+    },
+    {
+      "id": "tabulation-dp",
+      "title": "Bottom-Up Tabulation & Dependency Order",
+      "summary": "Initialize the base states and fill a table in an order that puts every dependency before the state that uses it. The requested answer is then available in its table entry.",
+      "level": 5,
+      "prereq_ids": ["overlapping-subproblems", "memoization"],
+      "evidences": [
+        {
+          "evidence_id": "cs-tabulation-dp-e1",
+          "node_id": "tabulation-dp",
+          "text": "For Fibonacci with n >= 2, initialize entries 0 and 1, then compute entries 2 through n in increasing order. Computing entry i reads entries i - 1 and i - 2, which have already been filled. Entries 0 and 1 are the answers for their corresponding base inputs.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        },
+        {
+          "evidence_id": "cs-tabulation-dp-e2",
+          "node_id": "tabulation-dp",
+          "text": "Choose the fill order from the recurrence: a state that reads from row r + 1 needs that row to be filled before row r. Within a row, a state that also reads column c - 1 needs columns visited left to right. Reading an uncomputed entry can silently produce the wrong answer when the table is prefilled with zeros.",
+          "source_ref": "roottrace-recursion-dp-notes"
+        }
+      ],
+      "esl_terms": [
+        { "term": "tabulation", "plain_en": "Filling a table of answers from base states up to larger states.", "zh_gloss": "制表法（自底向上动态规划）" },
+        { "term": "dependency order", "plain_en": "An order that computes each needed answer before it is used.", "zh_gloss": "依赖顺序" }
+      ]
+    }
+  ]
+}
