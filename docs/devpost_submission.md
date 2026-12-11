@@ -34,13 +34,14 @@ We built **RootTrace** to turn passive reading into an evidence-verified diagnos
    - Any check failure deterministically downgrades the result to `UNVERIFIED`, withholds highlights, preserves the user's draft, and exposes the exact reason in the **Verification Audit & Provenance** drawer.
 4. **Prerequisite Backtracking & Transfer Re-Test**: When a `PREREQUISITE_GAP` is verified, the Concept Map highlights the exact prerequisite edge and offers one-click backtracking. Students then answer a **locked transfer re-test question** graded against a stored rubric, producing a side-by-side **Before / After** comparison persisted in SQLite/libSQL.
 5. **Accessible by Default**: Full keyboard-only navigation (synchronized Node Navigator list, `Ctrl+Enter` form submit, `Escape` popover dismissal with focus restoration), WCAG AA **Readable Mode** (enlarged typography, wider line-height & letter-spacing, high-contrast surfaces), **English–Chinese ESL glossary**, and zero-cost browser-native **Web Speech Read-Aloud** (`Listen / Stop`).
+   - **EN / 中文 Bilingual Accessibility Mode.** RootTrace defaults to English so judges can start immediately. The one-click header toggle switches the UI, sample misconceptions, and new AI diagnosis and re-test feedback to Simplified Chinese. Web Speech Read-Aloud switches from `en-US` to `zh-CN`. Verified citations retain their verbatim English textbook `<mark>` highlights and must still pass all six P0–3 deterministic checks.
 
 ## How we built it
 - **Full-Stack Framework**: Next.js 15 (App Router), React 19, TypeScript (strict mode), Tailwind CSS v4.
 - **Interactive Concept Graph**: `@xyflow/react` with deterministic layered coordinates + synchronized accessible keyboard list.
 - **Data & Persistence**: Drizzle ORM + `@libsql/client` (local SQLite file in development, Render Free Web Service with Turso Free Tier in production) with anonymous HTTP-only cookie sessions and atomic SQLite quota reservation (20 calls/session/day, 30 req/IP/hour).
 - **LLM & Verification Pipeline**: Server-only OpenAI-compatible JSON Object client (`qwen-plus`) + Zod schema validation + `AbortController` timeout + bounded 1-retry recovery + deterministic 6-check verifier (`src/lib/verifier.ts`).
-- **Testing**: 85 automated Vitest tests covering database configuration normalization, span alignment, Kahn DAG cycle detection, all 6 verification failure modes, LLM timeout/malformed-JSON recovery, and in-memory SQLite API route integration tests.
+- **89/89 Vitest tests** passed, covering database configuration normalization, span alignment, Kahn DAG cycle detection, all 6 verification failure modes, LLM timeout/malformed-JSON recovery, and in-memory SQLite API route integration tests.
 
 ## Challenges we ran into
 - **LLM routing vs. evidence scope mismatch**: During live smoke testing, the model sometimes cited prerequisite evidence while labeling the issue as `CONCEPT_CONFUSION`. Instead of loosening our verifier, we tightened the system prompt's explicit routing contract so the verifier's 6/6 checks remained 100% strict.
@@ -50,7 +51,7 @@ We built **RootTrace** to turn passive reading into an evidence-verified diagnos
 ## Accomplishments that we're proud of
 - Zero fake/static AI mocks: every diagnosis, `<mark>` highlight, and re-test verdict runs live against a real LLM and passes through our deterministic 6-check verifier.
 - Full transparency: judges can open the **Verification Audit & Provenance** drawer on any diagnosis to inspect all 6 deterministic pass/fail checks, runtime model mode, and `CC BY 4.0` content attribution.
-- All 85 automated tests passed with zero TypeScript errors. In production, `/api/health` returned 200 with `db: "ready"`, and `/api/modules` returned 200 with two six-node modules. The live CS teach-back returned `PREREQUISITE_GAP` for `call-stack` with all six deterministic checks passing. `/api/diagnose` and `/api/retest` both returned 200, the re-test returned `quote_verified: true`, and session history persisted in Turso.
+- **89/89 Vitest tests** passed. In production, `/api/health` returned 200 with `db: "ready"`, and `/api/modules` returned 200 with two six-node modules. The live CS teach-back returned `PREREQUISITE_GAP` for `call-stack` with all six deterministic checks passing. `/api/diagnose` and `/api/retest` both returned 200, the re-test returned `quote_verified: true`, and session history persisted in Turso.
 
 ## Honest AI Tool Disclosure (Ryze Hacks 2026 Rules)
 - **Development Assistance**: We used **Gemini** (architecture, design review, verification oversight) and **OpenAI Codex CLI** (`gpt-6.2-sol`, `gpt-6.2-astra`) as AI coding assistants during the official hackathon window (after Dec 10, 2026 16:00 BJT). All architecture decisions, deterministic verification logic, tests, and code were reviewed, executed, and verified by our team.

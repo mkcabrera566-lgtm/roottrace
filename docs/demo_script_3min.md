@@ -36,13 +36,13 @@
 ## 1:45 – 2:20 | Accessibility + Cross-Subject Generalization (35s)
 - **Visual**:
   1. Toggle **`Readable Mode`** in the header (typography and contrast visibly expand), then toggle back.
-  2. Click **`Listen`** (browser-native Web Speech Read-Aloud, zero API cost) for 3 seconds, then **`Stop`**.
-  3. Click **`Keyboard Shortcuts`** (`Escape` to dismiss) and press `Tab` / `Enter` on the **Node Navigator** to show full keyboard-only operation.
+  2. Click **`EN / 中文`** in the header to enable **Bilingual Accessibility Mode**. Point to the Simplified Chinese UI, the verbatim English textbook `<mark>` highlight, and the audit’s **6/6 P0–3 checks**. Play Web Speech Read-Aloud briefly (`zh-CN` in Chinese mode, `en-US` in English mode), then stop it and switch back to English.
+  3. Open **`Keyboard Shortcuts`**, dismiss with `Escape`, and use `Tab` / `Enter` on the **Node Navigator**.
   4. Switch the Course Module dropdown/switcher to **Biology: Membrane Potential, Action Potentials & Synaptic Transmission** to show the second verified 6-node DAG.
 - **Narration**:
-  > "RootTrace is built for accessibility from day one: WCAG AA Readable Mode, zero-cost browser-native Read-Aloud, English–Chinese ESL glossaries, and 100% keyboard-only navigation. And because the engine is decoupled from any single subject, switching to our second verified module—Cellular Neurobiology—works with the exact same prerequisite-tracing pipeline."
+  > "Judges can start in English. One click switches the interface, sample misconceptions, new AI diagnosis and re-test feedback, and Read-Aloud to Simplified Chinese. The highlighted textbook quote stays verbatim in English and still passes all six deterministic checks. Readable Mode and keyboard navigation work here and in our second module, Cellular Neurobiology."
 
 ## 2:20 – 2:45 | Architecture, Testing & Closing (25s)
-- **Visual**: Briefly show the `Verification Audit & Provenance` drawer or the terminal summary showing all 85 Vitest tests passing.
+- **Visual**: Briefly show the `Verification Audit & Provenance` drawer or the terminal summary showing **89/89 Vitest tests** passing.
 - **Narration**:
-  > "We built RootTrace during Ryze Hacks 2026 with Next.js 15, TypeScript, and Drizzle/libSQL. All 85 automated tests pass. Our submission lists the AI tools we used and documents the CC BY 4.0 course content. Thank you!"
+  > "We built RootTrace during Ryze Hacks 2026 with Next.js 15, TypeScript, and Drizzle/libSQL. All 89 Vitest tests pass. Our submission lists the AI tools we used and documents the CC BY 4.0 course content. Thank you!"

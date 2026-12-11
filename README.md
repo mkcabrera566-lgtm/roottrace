@@ -17,6 +17,7 @@ RootTrace is a **Prerequisite-Grounded Diagnostic Teach-Back Studio** for **Ryze
 - **Verified Study Report export.** Download a Markdown report of the selected module’s recent session attempts, citation verification results, and transfer re-tests directly from the browser.
 - **Keyboard-first navigation and Readable Mode.** Use the Node Navigator and keyboard form shortcuts. Readable Mode increases text size, spacing, and contrast.
 - **Browser-native read-aloud.** In supported browsers, use **Listen** and **Stop** to hear the current concept or its verified diagnosis summary through the Web Speech API.
+- **EN / 中文 Bilingual Accessibility Mode.** RootTrace defaults to English so judges can start immediately. The one-click header toggle switches the UI, sample misconceptions, and new AI diagnosis and re-test feedback to Simplified Chinese. Web Speech Read-Aloud switches from `en-US` to `zh-CN`. Verbatim English textbook `<mark>` highlights still require all six P0–3 deterministic checks to pass.
 
 ## AI tool disclosure
 
@@ -31,7 +32,7 @@ Both modules include original RootTrace course notes under CC BY 4.0. The proven
 1. Run `npm install`.
 2. Copy `.env.example` to `.env.local` and set `LLM_API_KEY` for live diagnosis and re-tests. Keep `DATABASE_URL=file:./data/roottrace.db` to use local SQLite via libSQL.
 3. Run `npm run dev` and open `http://localhost:3000`.
-4. Run `npm test` for the test suite and `npm run build` for the production build.
+4. Run `npm test` to verify **89/89 Vitest tests** pass and `npm run build` for the production build.
 
 ## Deploy on Render Free with Turso Free Tier
 
