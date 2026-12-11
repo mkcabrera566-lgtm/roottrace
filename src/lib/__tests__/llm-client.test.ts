@@ -22,6 +22,11 @@ const mockFetch = () => vi.fn<typeof fetch>();
 function requestBody(init: RequestInit | undefined): unknown {
   return JSON.parse(String(init?.body));
 }
+function systemPrompt(init: RequestInit | undefined): string {
+  return z.object({
+    messages: z.tuple([z.object({ role: z.literal("system"), content: z.string() }), z.unknown()]),
+  }).parse(requestBody(init)).messages[0].content;
+}
 
 beforeEach(() => {
   vi.stubEnv("LLM_API_KEY", secret);
@@ -109,6 +114,15 @@ describe("callJsonModel", () => {
 });
 
 describe("diagnoseWithLlm", () => {
+  it("requests Simplified Chinese diagnosis fields and verbatim evidence and student quotes", async () => {
+    const fetchImpl = mockFetch().mockResolvedValueOnce(completion(JSON.stringify(raw)));
+    await diagnoseWithLlm({ ...diagnosisInput, lang: "zh", fetchImpl });
+    const prompt = systemPrompt(fetchImpl.mock.calls[0][1]);
+    expect(prompt).toContain("Write summary, retest_question, and retest_rubric in clear Simplified Chinese.");
+    expect(prompt).toContain("source_quote strictly verbatim from the original English evidence text");
+    expect(prompt).toContain("student_quote strictly verbatim from teach_back, whether it is Chinese or English");
+  });
+
   it("supplies exactly the current and direct prerequisite evidence and target whitelist", async () => {
     const fetchImpl = mockFetch().mockResolvedValueOnce(completion(JSON.stringify(raw)));
     expect(await diagnoseWithLlm({ ...diagnosisInput, fetchImpl })).toMatchObject({
@@ -161,6 +175,17 @@ describe("diagnoseWithLlm", () => {
 describe("gradeRetestWithLlm", () => {
   const input = { nodeTitle: node.title, retestQuestion: raw.retest_question,
     retestRubric: raw.retest_rubric, answerText: "Use the full state." };
+
+  it("requests Simplified Chinese feedback and a verbatim answer quote", async () => {
+    const fetchImpl = mockFetch().mockResolvedValueOnce(completion(JSON.stringify({
+      verdict: "FIXED", evidence_quote: "使用完整状态作为键", feedback: "你正确解释了键的组成。",
+    })));
+    await gradeRetestWithLlm({ ...input, answerText: "应使用完整状态作为键。", lang: "zh", fetchImpl });
+    const prompt = systemPrompt(fetchImpl.mock.calls[0][1]);
+    expect(prompt).toContain("Write feedback in clear Simplified Chinese.");
+    expect(prompt).toContain("Copy evidence_quote verbatim from answerText");
+  });
+
   it.each([["the full state", "FIXED", true], ["invented quote", "UNVERIFIED", false]] as const)(
     "verifies the grade citing %j", async (evidence_quote, verdict, quote_verified) => {
       const fetchImpl = mockFetch().mockResolvedValueOnce(completion(JSON.stringify({

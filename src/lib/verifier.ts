@@ -21,6 +21,7 @@ function normalizeCharacter(char: string): string {
   if (/[“”„‟]/u.test(char)) return '"';
   if (/[‐‑‒–—―−]/u.test(char)) return "-";
   if (char === "…") return "...";
+  if (char === "。") return ".";
   // Full-width ASCII includes punctuation such as ， and ！.
   if (/[！-～]/u.test(char)) return char.normalize("NFKC").toLowerCase();
   return char.toLowerCase();

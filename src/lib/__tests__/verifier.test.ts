@@ -39,6 +39,17 @@ describe("alignSpan", () => {
     expect(alignSpan("n - 1 returns", "n + 1 returns")).toBeNull();
   });
 
+  it("aligns Chinese quotes with verbatim or equivalent ASCII punctuation", () => {
+    const prefix = "🧠 我的解释是：";
+    const original = "到达终止条件时，递归调用就返回。";
+    const text = prefix + original + "接着逐层返回。";
+    const span = { start: prefix.length, end: prefix.length + original.length };
+    expect(alignSpan(text, original)).toEqual(span);
+    expect(alignSpan(text, "到达终止条件时,递归调用就返回.")).toEqual(span);
+    expect(alignSpan(text, "到达终止条件时,递归调用就返回?")).toBeNull();
+    expect(text.slice(span.start, span.end)).toBe(original);
+  });
+
   it.each(["", "   ", "a b c d e", "🧠🧠🧠", "absent quote"])("rejects %j", needle => {
     expect(alignSpan("a b c d e 🧠🧠🧠", needle)).toBeNull();
   });
@@ -95,6 +106,23 @@ describe("validateCourseDag", () => {
 });
 
 describe("verifyDiagnosis", () => {
+  it("passes all six checks with a Chinese teach-back and an English source quote", () => {
+    const student_quote = "每次递归调用都用同一个栈帧";
+    const teachBackText = `我认为${student_quote}，所以新的参数会覆盖旧的参数。`;
+    const result = verifyDiagnosis({ ...context, teachBackText, raw: { ...gap, student_quote } });
+    expect(result).toMatchObject({
+      diagnosis_type: "PREREQUISITE_GAP",
+      citation_verified: true,
+      verification_failure_reason: null,
+      verification_checks: {
+        current_node_exists: true, evidence_id_whitelist: true, evidence_scope_check: true,
+        source_quote_aligned: true, student_quote_aligned: true, target_prereq_whitelist: true,
+      },
+    });
+    expect(prereq.evidences[0].text.slice(result.source_span?.start, result.source_span?.end)).toBe(gap.source_quote);
+    expect(teachBackText.slice(result.student_span?.start, result.student_span?.end)).toBe(student_quote);
+  });
+
   it.each([gap, confusion, { ...confusion, diagnosis_type: "VERIFIED_EXPLANATION" } as const,
     { ...gap, evidence_id: confusion.evidence_id, source_quote: confusion.source_quote }])(
     "verifies $diagnosis_type citing $evidence_id", raw => {

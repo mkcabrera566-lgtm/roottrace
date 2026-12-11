@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEven
 import type { NextResponse } from "next/server";
 import { ArrowRight, ChevronDown, FlaskConical, GitBranch, History, Keyboard, Lock, Send, Square, Volume2 } from "lucide-react";
 import { buildStudyReportMarkdown } from "@/lib/export-report";
+import { SAMPLE_MISCONCEPTIONS, UI_COPY, type UiLang } from "@/lib/i18n";
 import { ConceptDagPanel, StatusPill } from "./ConceptDagPanel";
 import { EvidenceAuditPanel } from "./EvidenceAuditPanel";
 
@@ -16,12 +17,24 @@ type DiagnoseResponse = Extract<Payload<ReturnType<typeof import("@/app/api/diag
 type RetestResponse = Extract<Payload<ReturnType<typeof import("@/app/api/retest/route").POST>>, { retestId: string }>;
 type Pending = { kind: "diagnose" | "retest"; key: string };
 
-const samples: Partial<Record<string, string>> = {
-  "base-case": "In sum(n), I think all recursive calls reuse the same stack frame and overwrite n. When the base case returns zero, the previous values of n are gone, so the waiting calls cannot add their own values.",
-  memoization: "Memoization cannot help recursive Fibonacci because calls from different branches are different subproblems, even when they have the same argument. Each branch must compute fib(3) independently.",
-  "threshold-depolarization": "I think crossing threshold starts a spike, but a stimulus twice as strong pushes the same neuron to produce a spike twice as tall.",
-  "refractory-period": "During the absolute refractory period, I think a stronger stimulus can force the inactivated sodium channels to reopen and trigger another spike straight away.",
-};
+type ErrorKey = keyof (typeof UI_COPY)["en"]["errors"];
+type FormError = RequestError | { min: number; max: number };
+
+class RequestError extends Error {
+  constructor(readonly key: ErrorKey, serverMessage?: string) {
+    super(serverMessage ?? UI_COPY.en.errors[key]);
+  }
+
+  localized(lang: UiLang) {
+    return lang === "en" ? this.message : UI_COPY.zh.errors[this.key];
+  }
+}
+
+function formErrorText(error: FormError, lang: UiLang) {
+  return error instanceof RequestError
+    ? error.localized(lang)
+    : UI_COPY[lang].characterRange(error.min, error.max);
+}
 
 async function request<T>(url: string, body?: object, signal = AbortSignal.timeout(45_000)): Promise<T> {
   let response: Response;
@@ -32,20 +45,18 @@ async function request<T>(url: string, body?: object, signal = AbortSignal.timeo
       ...(body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
     });
   } catch {
-    throw new Error(signal.aborted
-      ? "The request timed out. Try again."
-      : "Could not reach RootTrace. Check your connection and try again.");
+    throw new RequestError(signal.aborted ? "timeout" : "connection");
   }
   if (!response.ok) {
     const payload: unknown = await response.json().catch(() => null);
     const message = payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string"
       ? payload.error : undefined;
-    if (response.status === 400) throw new Error(message ?? "The request was invalid. Check your input.");
-    if (response.status === 429) throw new Error(message ?? "Rate limit reached. Try again later.");
-    if (response.status === 404) throw new Error(message ?? "This attempt could not be found in your session.");
-    throw new Error("The server could not complete the request. Try again.");
+    if (response.status === 400) throw new RequestError("invalidRequest", message);
+    if (response.status === 429) throw new RequestError("rateLimit", message);
+    if (response.status === 404) throw new RequestError("attemptMissing", message);
+    throw new RequestError("server");
   }
-  return response.json();
+  return response.json().catch(() => { throw new RequestError("server"); });
 }
 
 function submitShortcut(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -55,7 +66,8 @@ function submitShortcut(event: KeyboardEvent<HTMLTextAreaElement>) {
   }
 }
 
-function ReadAloudButton({ text }: { text: string }) {
+function ReadAloudButton({ text, lang }: { text: string; lang: UiLang }) {
+  const copy = UI_COPY[lang].workspace;
   const [supported, setSupported] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const activeUtterance = useRef<SpeechSynthesisUtterance | null>(null);
@@ -72,7 +84,7 @@ function ReadAloudButton({ text }: { text: string }) {
         window.speechSynthesis.cancel();
       }
     };
-  }, [text]);
+  }, [text, lang]);
 
   function toggleSpeech() {
     const synth = window.speechSynthesis;
@@ -84,7 +96,7 @@ function ReadAloudButton({ text }: { text: string }) {
     }
 
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en";
+    utterance.lang = lang === "zh" ? "zh-CN" : "en-US";
     function finish() {
       if (activeUtterance.current !== utterance) return;
       activeUtterance.current = null;
@@ -99,20 +111,24 @@ function ReadAloudButton({ text }: { text: string }) {
 
   if (!supported) return null;
   return (
-    <button type="button" className="button" aria-label="Read aloud (Listen or Stop)" aria-pressed={speaking}
+    <button type="button" className="button" aria-label={copy.readAloud} aria-pressed={speaking}
       onClick={toggleSpeech}>
       {speaking ? <Square size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
-      {speaking ? "Stop" : "Listen"}
+      {speaking ? copy.stop : copy.listen}
     </button>
   );
 }
 
 export function RootTraceWorkspace() {
+  const [languagePreference, setLanguagePreference] = useState<UiLang>();
+  const lang = languagePreference ?? "en";
+  const { workspace: copy, errors: errorCopy } = UI_COPY[lang];
+  const samples = SAMPLE_MISCONCEPTIONS[lang];
   const [data, setData] = useState<ModulesResponse>();
   const [health, setHealth] = useState<ReadyHealth | null>();
-  const [loadError, setLoadError] = useState("");
+  const [loadError, setLoadError] = useState<RequestError>();
   const [loadVersion, setLoadVersion] = useState(0);
-  const [historyError, setHistoryError] = useState("");
+  const [historyError, setHistoryError] = useState(false);
   const [readable, setReadable] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [selectedModuleId, setSelectedModuleId] = useState<string>();
@@ -121,7 +137,7 @@ export function RootTraceWorkspace() {
   const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
   const [diagnoses, setDiagnoses] = useState<Record<string, DiagnoseResponse & { teachBack: string }>>({});
   const [grades, setGrades] = useState<Record<string, RetestResponse>>({});
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Partial<Record<string, FormError>>>({});
   const [pending, setPending] = useState<Pending>();
   const requestInFlight = useRef(false);
   const shortcutsTrigger = useRef<HTMLButtonElement>(null);
@@ -130,11 +146,29 @@ export function RootTraceWorkspace() {
   const [focusTarget, setFocusTarget] = useState<"study" | "teach-back">();
 
   useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("roottrace_lang");
+      if (saved === "en" || saved === "zh") setLanguagePreference(current => current ?? saved);
+    } catch {
+      // The toggle still works for this visit if browser storage is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!languagePreference) return;
+    try {
+      window.localStorage.setItem("roottrace_lang", languagePreference);
+    } catch {
+      // Browser storage may be disabled.
+    }
+  }, [languagePreference]);
+
+  useEffect(() => {
     let active = true;
     request<ModulesResponse>("/api/modules").then(result => {
       if (active) setData(result);
-    }).catch((error: Error) => {
-      if (active) setLoadError(error.message);
+    }).catch((error: unknown) => {
+      if (active) setLoadError(error instanceof RequestError ? error : new RequestError("requestFailed"));
     });
     return () => { active = false; };
   }, [loadVersion]);
@@ -176,6 +210,7 @@ export function RootTraceWorkspace() {
   const hasModuleHistory = data?.history.some(attempt => attempt.module_id === course?.module_id) ?? false;
   const node = course?.nodes.find(candidate => candidate.id === selectedNodes[course.module_id])
     ?? course?.nodes.find(candidate => candidate.id === "base-case") ?? course?.nodes[0];
+  const workspaceReady = data && course && node && manifest;
   const liveDiagnosis = node ? diagnoses[node.id] : undefined;
   const savedAttempt = data?.history.find(attempt => attempt.module_id === course?.module_id && attempt.node_id === node?.id);
   const diagnosis = liveDiagnosis?.diagnosis ?? (savedAttempt && {
@@ -200,8 +235,10 @@ export function RootTraceWorkspace() {
   const beforeText = liveGrade?.comparison.beforeTeachBack ?? liveDiagnosis?.teachBack ?? savedAttempt?.teach_back_text;
   const afterText = liveGrade?.comparison.afterAnswer ?? savedGrade?.answer_text;
   const model = liveDiagnosis?.audit.model ?? health?.model ?? "qwen-plus";
-  const liveLabel = health === undefined ? "Checking service" : !health?.ok ? "Service unavailable"
-    : health.llm_configured ? "Live AI configured" : "AI key missing";
+  const liveLabel = health === undefined ? copy.checkingService : !health?.ok ? copy.serviceUnavailable
+    : health.llm_configured ? copy.liveConfigured : copy.keyMissing;
+  const teachError = node && errors[node.id];
+  const answerError = attemptId && errors[attemptId];
 
   function selectNode(nodeId: string, focus?: "study" | "teach-back") {
     if (!course) return;
@@ -215,7 +252,7 @@ export function RootTraceWorkspace() {
     const sample = samples[sampleNode.id];
     if (!sample) return;
     setTeachDrafts(drafts => ({ ...drafts, [sampleNode.id]: sample }));
-    setErrors(current => ({ ...current, [sampleNode.id]: "" }));
+    setErrors(current => ({ ...current, [sampleNode.id]: undefined }));
     selectNode(sampleNode.id, "teach-back");
   }
 
@@ -235,9 +272,9 @@ export function RootTraceWorkspace() {
   async function refreshHistory() {
     try {
       setData(await request<ModulesResponse>("/api/modules"));
-      setHistoryError("");
+      setHistoryError(false);
     } catch {
-      setHistoryError("Session history could not be refreshed.");
+      setHistoryError(true);
     }
   }
 
@@ -249,26 +286,26 @@ export function RootTraceWorkspace() {
     const input = (kind === "diagnose" ? teachText : answerText).trim();
     const [min, max] = kind === "diagnose" ? [10, 1200] : [5, 800];
     if (input.length < min || input.length > max) {
-      setErrors(current => ({ ...current, [key]: `Enter ${min}–${max} characters, excluding surrounding whitespace.` }));
+      setErrors(current => ({ ...current, [key]: { min, max } }));
       return;
     }
     requestInFlight.current = true;
     setPending({ kind, key });
-    setErrors(current => ({ ...current, [key]: "" }));
+    setErrors(current => ({ ...current, [key]: undefined }));
     try {
       if (kind === "diagnose") {
         const result = await request<DiagnoseResponse>("/api/diagnose", {
-          moduleId: course.module_id, nodeId: node.id, teachBackText: input,
+          moduleId: course.module_id, nodeId: node.id, teachBackText: input, lang,
         });
         setDiagnoses(current => ({ ...current, [key]: { ...result, teachBack: input } }));
       } else {
-        const result = await request<RetestResponse>("/api/retest", { attemptId: key, answerText: input });
+        const result = await request<RetestResponse>("/api/retest", { attemptId: key, answerText: input, lang });
         setGrades(current => ({ ...current, [key]: result }));
       }
       await refreshHistory();
     } catch (error) {
-      const message = error instanceof Error ? error.message : "The request failed. Try again.";
-      setErrors(current => ({ ...current, [key]: message }));
+      const formError = error instanceof RequestError ? error : new RequestError("requestFailed");
+      setErrors(current => ({ ...current, [key]: formError }));
     } finally {
       requestInFlight.current = false;
       setPending(undefined);
@@ -293,58 +330,64 @@ export function RootTraceWorkspace() {
   }, [data, diagnoses, grades]);
 
   return (
-    <div className={readable ? "workspace readable-mode" : "workspace"}>
+    <div className={readable ? "workspace readable-mode" : "workspace"} lang={lang === "zh" ? "zh-CN" : "en"}>
+      <a className="skip-link" href="#main-content">{copy.skipToMain}</a>
       <header className="site-header">
         <div className="header-inner">
           <div className="brand">
             <span className="brand-icon"><GitBranch size={22} aria-hidden="true" /></span>
-            <div><h1>RootTrace</h1><p>Diagnostic teach-back studio</p></div>
+            <div><h1>RootTrace</h1><p>{copy.tagline}</p></div>
           </div>
           <div className="header-actions">
             {data && course && (
               <label className="module-switcher">
-                <span>Course module</span>
+                <span>{copy.module}</span>
                 <select className="button toolbar-button" value={course.module_id}
                   onChange={event => setSelectedModuleId(event.target.value)}>
-                  {data.modules.map(module => <option key={module.module_id} value={module.module_id}>{module.title}</option>)}
+                  {data.modules.map(module => <option key={module.module_id} value={module.module_id} lang="en">{module.title}</option>)}
                 </select>
               </label>
             )}
+            <button type="button" className="button toolbar-button" aria-pressed={lang === "zh"}
+              aria-label={copy.languageToggle} onClick={() => setLanguagePreference(lang === "en" ? "zh" : "en")}>
+              <span lang="en">EN</span> / <span lang="zh-CN">中文</span>
+            </button>
             <button type="button" className="button toolbar-button" aria-pressed={readable}
-              onClick={() => setReadable(value => !value)}>Readable Mode</button>
+              onClick={() => setReadable(value => !value)}>{copy.readableMode}</button>
             <button type="button" className="button toolbar-button" ref={shortcutsTrigger}
               aria-expanded={showShortcuts} aria-controls="keyboard-shortcuts"
               onClick={() => setShowShortcuts(value => !value)}>
-              <Keyboard size={17} aria-hidden="true" /> Keyboard Shortcuts
+              <Keyboard size={17} aria-hidden="true" /> {copy.shortcuts}
             </button>
             <span className="health-pill" data-live={Boolean(health?.ok && health.llm_configured)} role="status">{liveLabel}</span>
           </div>
           <div className="shortcut-popover" id="keyboard-shortcuts" hidden={!showShortcuts}>
-            <p><kbd>Tab</kbd> and <kbd>Enter</kbd> to select a concept in the Node Navigator.</p>
-            <p><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to submit either form. On Mac, use <kbd>⌘</kbd> + <kbd>Enter</kbd>.</p>
+            <p><kbd>Tab</kbd>{copy.shortcutAnd}<kbd>Enter</kbd>{copy.shortcutNavigate}</p>
+            <p><kbd>Ctrl</kbd> + <kbd>Enter</kbd>{copy.shortcutSubmit}<kbd>⌘</kbd> + <kbd>Enter</kbd>{copy.shortcutEnd}</p>
           </div>
         </div>
       </header>
-      {data && course && node && manifest ? (
-        <div className="workspace-grid">
+      <main id="main-content" tabIndex={-1} className={workspaceReady ? "workspace-grid" : "workspace-grid loading-layout"}>
+        {workspaceReady ? <>
           <ConceptDagPanel key={course.module_id} course={course} nodeStates={nodeStates} currentNodeId={node.id}
-            gapTargetId={gapTarget?.id} onSelect={selectNode} />
+            gapTargetId={gapTarget?.id} onSelect={selectNode} lang={lang} />
           <div className="study-pane">
             <section className="panel study-card" aria-labelledby="study-heading">
               <div className="study-meta">
-                <span className="level-tag">Level {node.level}</span>
-                <StatusPill status={nodeStates[node.id] ?? "UNVISITED"} />
-                <ReadAloudButton key={`${course.module_id}/${node.id}`}
+                <span className="level-tag">{copy.level} {node.level}</span>
+                <StatusPill status={nodeStates[node.id] ?? "UNVISITED"} lang={lang} />
+                <ReadAloudButton key={`${course.module_id}/${node.id}`} lang={lang}
                   text={!unverified && diagnosisSummary ? diagnosisSummary : `${node.title}. ${node.summary}`} />
               </div>
-              <h2 id="study-heading" ref={studyHeading} tabIndex={-1}>{node.title}</h2>
-              <p>{node.summary}</p>
+              <h2 id="study-heading" ref={studyHeading} tabIndex={-1} lang="en">{node.title}</h2>
+              <p lang="en">{node.summary}</p>
               {node.prereq_ids.length > 0 && (
                 <div className="prereq-list">
-                  <span>Prerequisites</span>
+                  <span>{copy.prerequisites}</span>
                   {node.prereq_ids.map(id => (
                     <button key={id} type="button" className="button chip" onClick={() => selectNode(id, "study")}>
-                      {course.nodes.find(candidate => candidate.id === id)?.title ?? id}<ArrowRight size={15} aria-hidden="true" />
+                      <span lang="en">{course.nodes.find(candidate => candidate.id === id)?.title ?? id}</span>
+                      <ArrowRight size={15} aria-hidden="true" />
                     </button>
                   ))}
                 </div>
@@ -352,49 +395,49 @@ export function RootTraceWorkspace() {
             </section>
 
             <section className="panel form-card" aria-labelledby="teach-back-heading">
-              <h2 id="teach-back-heading">Teach-back</h2>
+              <h2 id="teach-back-heading">{copy.teachBack}</h2>
               <form onSubmit={event => void submitAttempt(event, "diagnose")}>
-                <label htmlFor="teach-back">Explain this concept in your own words.</label>
+                <label htmlFor="teach-back">{copy.teachLabel}</label>
                 <textarea id="teach-back" ref={teachInput} value={teachText} onKeyDown={submitShortcut}
                   onChange={event => setTeachDrafts(current => ({ ...current, [node.id]: event.target.value }))}
                   minLength={10} maxLength={1200} required aria-describedby="teach-count"
-                  placeholder="How does it work? Try explaining what happens in a concrete example." />
-                <div className="field-meta" id="teach-count"><span>10–1,200 characters</span><span>{teachText.length} / 1200</span></div>
-                {errors[node.id] && <p className="notice" role="alert">{errors[node.id]}</p>}
+                  placeholder={copy.teachHint} />
+                <div className="field-meta" id="teach-count"><span>{copy.teachCount}</span><span>{teachText.length} / 1200</span></div>
+                {teachError && <p className="notice" role="alert">{formErrorText(teachError, lang)}</p>}
                 <div className="form-actions">
                   <button className="button primary" type="submit" disabled={Boolean(pending)} aria-keyshortcuts="Control+Enter Meta+Enter">
-                    <Send size={16} aria-hidden="true" /> Run diagnosis
+                    <Send size={16} aria-hidden="true" /> {copy.runDiagnosis}
                   </button>
                   <button className="button sample-button" type="button" onClick={loadSample}>
-                    <FlaskConical size={16} aria-hidden="true" /> Load Sample Misconception (Live AI Test)
+                    <FlaskConical size={16} aria-hidden="true" /> {copy.loadSample}
                   </button>
                 </div>
                 {pending?.kind === "diagnose" && pending.key === node.id &&
-                  <p className="progress-text" role="status">Running live diagnosis…</p>}
+                  <p className="progress-text" role="status">{copy.diagnosing}</p>}
               </form>
             </section>
 
             {diagnosis && (
               <section className="panel result-card" aria-labelledby="diagnosis-heading" aria-live="polite">
                 <div className="section-heading">
-                  <h2 id="diagnosis-heading">Grounded diagnosis</h2>
-                  <StatusPill status={diagnosis.diagnosis_type} />
+                  <h2 id="diagnosis-heading">{copy.diagnosis}</h2>
+                  <StatusPill status={diagnosis.diagnosis_type} lang={lang} />
                 </div>
                 {unverified || !diagnosisSummary ? (
                   <>
-                    <p>{diagnosis.verification_failure_reason?.trim() || (unverified
-                      ? "RootTrace couldn’t verify this diagnosis."
-                      : "A diagnosis summary is unavailable for this attempt.")}</p>
-                    <p>Your draft is preserved above — you can edit and retry.</p>
+                    <p>{(lang === "en" && diagnosis.verification_failure_reason?.trim()) || (unverified
+                      ? errorCopy.diagnosisUnverified : errorCopy.summaryUnavailable)}</p>
+                    <p>{copy.draftPreserved}</p>
                   </>
                 ) : <p>{diagnosisSummary}</p>}
                 {diagnosis.citation_verified && diagnosis.student_quote && (
-                  <blockquote><span className="quote-label">Your explanation</span>{diagnosis.student_quote}</blockquote>
+                  <blockquote><span className="quote-label">{copy.yourExplanation}</span>{diagnosis.student_quote}</blockquote>
                 )}
                 {diagnosis.evidence_id && <span className="evidence-id">{diagnosis.evidence_id}</span>}
                 {gapTarget && (
                   <button type="button" className="button backtrack" onClick={() => selectNode(gapTarget.id, "study")}>
-                    Backtrack to Prerequisite: {gapTarget.title} <span aria-hidden="true">→</span>
+                    <span>{copy.backtrack} <span lang="en">{gapTarget.title}</span></span>
+                    <span aria-hidden="true">→</span>
                   </button>
                 )}
               </section>
@@ -403,28 +446,28 @@ export function RootTraceWorkspace() {
             {diagnosis?.retest_question && attemptId && (
               <section className="panel form-card" aria-labelledby="retest-heading">
                 <div className="section-heading">
-                  <h2 id="retest-heading">Transfer re-test</h2>
-                  <span className="level-tag"><Lock size={13} aria-hidden="true" /> Locked question</span>
+                  <h2 id="retest-heading">{copy.retest}</h2>
+                  <span className="level-tag"><Lock size={13} aria-hidden="true" /> {copy.lockedQuestion}</span>
                 </div>
                 <p className="retest-question" id="retest-question">{diagnosis.retest_question}</p>
                 <form onSubmit={event => void submitAttempt(event, "retest")}>
-                  <label htmlFor="retest-answer">Your answer</label>
+                  <label htmlFor="retest-answer">{copy.answerLabel}</label>
                   <textarea id="retest-answer" value={answerText} onKeyDown={submitShortcut}
                     onChange={event => setAnswerDrafts(current => ({ ...current, [attemptId]: event.target.value }))}
                     minLength={5} maxLength={800} required aria-describedby="retest-question answer-count" />
-                  <div className="field-meta" id="answer-count"><span>5–800 characters</span><span>{answerText.length} / 800</span></div>
-                  {errors[attemptId] && <p className="notice" role="alert">{errors[attemptId]}</p>}
+                  <div className="field-meta" id="answer-count"><span>{copy.answerCount}</span><span>{answerText.length} / 800</span></div>
+                  {answerError && <p className="notice" role="alert">{formErrorText(answerError, lang)}</p>}
                   <button className="button primary" type="submit" disabled={Boolean(pending)} aria-keyshortcuts="Control+Enter Meta+Enter">
-                    <Send size={16} aria-hidden="true" /> Submit re-test
+                    <Send size={16} aria-hidden="true" /> {copy.submitRetest}
                   </button>
                   {pending?.kind === "retest" && pending.key === attemptId &&
-                    <p className="progress-text" role="status">Grading your answer…</p>}
+                    <p className="progress-text" role="status">{copy.grading}</p>}
                 </form>
                 {grade && (
                   <div className="grade" aria-live="polite">
-                    <StatusPill status={grade.verdict} />
-                    <p>{grade.feedback}</p>
-                    {verifiedAnswerQuote && <blockquote><span className="quote-label">Verified answer quote</span>{verifiedAnswerQuote}</blockquote>}
+                    <StatusPill status={grade.verdict} lang={lang} />
+                    <p>{lang === "zh" && liveGrade?.retest.llm_error ? errorCopy.gradingUnavailable : grade.feedback}</p>
+                    {verifiedAnswerQuote && <blockquote><span className="quote-label">{copy.verifiedAnswer}</span>{verifiedAnswerQuote}</blockquote>}
                   </div>
                 )}
               </section>
@@ -432,34 +475,34 @@ export function RootTraceWorkspace() {
 
             <section className="panel comparison-card" aria-labelledby="comparison-heading">
               <div className="section-heading">
-                <h2 id="comparison-heading">Before / After</h2>
+                <h2 id="comparison-heading">{copy.comparison}</h2>
                 <button type="button" className="button" disabled={!hasModuleHistory} onClick={exportStudyReport}>
-                  Export Study Report (.md)
+                  {copy.exportReport}
                 </button>
               </div>
               {diagnosis && beforeText ? (
                 <div className="comparison-grid">
-                  <div><h3>Initial Teach-Back</h3><StatusPill status={diagnosis.diagnosis_type} /><p>{beforeText}</p></div>
-                  <div><h3>Transfer Re-Test Answer</h3>
-                    {grade && <StatusPill status={grade.verdict} />}
-                    <p>{afterText ?? "Awaiting a re-test answer."}</p>
+                  <div><h3>{copy.initialTeachBack}</h3><StatusPill status={diagnosis.diagnosis_type} lang={lang} /><p>{beforeText}</p></div>
+                  <div><h3>{copy.retestAnswer}</h3>
+                    {grade && <StatusPill status={grade.verdict} lang={lang} />}
+                    <p>{afterText ?? copy.awaitingAnswer}</p>
                   </div>
                 </div>
-              ) : <p>Submit a teach-back to start your comparison.</p>}
+              ) : <p>{copy.startComparison}</p>}
               <details className="history" open>
-                <summary><History size={17} aria-hidden="true" /> Recent session history
+                <summary><History size={17} aria-hidden="true" /> {copy.history}
                   <ChevronDown size={16} className="disclosure-chevron" aria-hidden="true" />
                 </summary>
-                {historyError && <p className="notice" role="status">{historyError}</p>}
-                {data.history.length === 0 ? <p>No attempts yet.</p> : (
+                {historyError && <p className="notice" role="status">{errorCopy.historyRefresh}</p>}
+                {data.history.length === 0 ? <p>{copy.noAttempts}</p> : (
                   <ul>
                     {data.history.map(attempt => (
                       <li key={attempt.id}>
-                        <strong>{data.modules.find(module => module.module_id === attempt.module_id)
+                        <strong lang="en">{data.modules.find(module => module.module_id === attempt.module_id)
                           ?.nodes.find(candidate => candidate.id === attempt.node_id)?.title ?? attempt.node_id}</strong>
                         <div className="history-status">
-                          <StatusPill status={attempt.diagnosis_type} />
-                          {attempt.retests[0] && <><span aria-label="then">→</span><StatusPill status={attempt.retests[0].verdict} /></>}
+                          <StatusPill status={attempt.diagnosis_type} lang={lang} />
+                          {attempt.retests[0] && <><span aria-label={copy.then}>→</span><StatusPill status={attempt.retests[0].verdict} lang={lang} /></>}
                         </div>
                       </li>
                     ))}
@@ -468,21 +511,19 @@ export function RootTraceWorkspace() {
               </details>
             </section>
           </div>
-          <EvidenceAuditPanel course={course} node={node} diagnosis={diagnosis} manifest={manifest} model={model} />
-        </div>
-      ) : (
-        <div className="workspace-grid loading-layout">
+          <EvidenceAuditPanel course={course} node={node} diagnosis={diagnosis} manifest={manifest} model={model} lang={lang} />
+        </> : (
           <section className="panel form-card">
             {loadError ? <>
-              <p role="alert">{loadError}</p>
+              <p role="alert">{loadError.localized(lang)}</p>
               <button className="button primary" type="button" onClick={() => {
-                setLoadError("");
+                setLoadError(undefined);
                 setLoadVersion(version => version + 1);
-              }}>Retry loading workspace</button>
-            </> : <p role="status">{data ? "No course modules are available." : "Loading workspace…"}</p>}
+              }}>{copy.retryLoading}</button>
+            </> : <p role="status">{data ? copy.noModules : copy.loading}</p>}
           </section>
-        </div>
-      )}
+        )}
+      </main>
     </div>
   );
 }

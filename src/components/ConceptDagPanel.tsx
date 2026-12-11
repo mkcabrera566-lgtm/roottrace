@@ -6,33 +6,24 @@ import {
   type Edge, type Node, type NodeProps,
 } from "@xyflow/react";
 import { ArrowRight, Workflow } from "lucide-react";
+import { UI_COPY, type UiLang } from "@/lib/i18n";
 import type { CourseModule, DiagnosisType, RetestVerdict } from "@/lib/types";
 
 export type NodeStatus = "UNVISITED" | DiagnosisType | RetestVerdict;
 
-const statusLabels: Record<NodeStatus, string> = {
-  UNVISITED: "Unvisited",
-  PREREQUISITE_GAP: "Prerequisite gap",
-  CONCEPT_CONFUSION: "Concept confusion",
-  VERIFIED_EXPLANATION: "Verified explanation",
-  NEEDS_REVIEW: "Needs review",
-  FIXED: "Fixed",
-  UNVERIFIED: "Unverified",
-};
-
-export function StatusPill({ status }: { status: NodeStatus }) {
-  return <span className="status-pill" data-status={status}>{statusLabels[status]}</span>;
+export function StatusPill({ status, lang = "en" }: { status: NodeStatus; lang?: UiLang }) {
+  return <span className="status-pill" data-status={status}>{UI_COPY[lang].status[status]}</span>;
 }
 
-type ConceptNode = Node<{ title: string; status: NodeStatus; active: boolean }, "concept">;
+type ConceptNode = Node<{ title: string; status: NodeStatus; active: boolean; lang: UiLang }, "concept">;
 
 function ConceptNodeCard({ data }: NodeProps<ConceptNode>) {
   return (
     <div className="graph-node" data-active={data.active}>
       <Handle type="target" position={Position.Top} />
       <Handle type="target" position={Position.Right} id="side-in" />
-      <strong>{data.title}</strong>
-      <StatusPill status={data.status} />
+      <strong lang="en">{data.title}</strong>
+      <StatusPill status={data.status} lang={data.lang} />
       <Handle type="source" position={Position.Bottom} />
       <Handle type="source" position={Position.Right} id="side-out" />
     </div>
@@ -42,13 +33,15 @@ function ConceptNodeCard({ data }: NodeProps<ConceptNode>) {
 const nodeTypes = { concept: ConceptNodeCard };
 const fitViewOptions = { padding: 0.25, maxZoom: 1 };
 
-export function ConceptDagPanel({ course, nodeStates, currentNodeId, gapTargetId, onSelect }: {
+export function ConceptDagPanel({ course, nodeStates, currentNodeId, gapTargetId, onSelect, lang = "en" }: {
   course: CourseModule;
   nodeStates: Record<string, NodeStatus>;
   currentNodeId: string;
   gapTargetId?: string | null;
   onSelect: (nodeId: string) => void;
+  lang?: UiLang;
 }) {
+  const { graph: copy, workspace } = UI_COPY[lang];
   const nodes = useMemo(() => {
     const levelCounts = new Map<number, number>();
     return course.nodes.map<ConceptNode>(node => {
@@ -58,10 +51,10 @@ export function ConceptDagPanel({ course, nodeStates, currentNodeId, gapTargetId
         id: node.id,
         type: "concept",
         position: { x: column * 250, y: node.level * 82 },
-        data: { title: node.title, status: nodeStates[node.id] ?? "UNVISITED", active: node.id === currentNodeId },
+        data: { title: node.title, status: nodeStates[node.id] ?? "UNVISITED", active: node.id === currentNodeId, lang },
       };
     });
-  }, [course, currentNodeId, nodeStates]);
+  }, [course, currentNodeId, nodeStates, lang]);
   const edges = useMemo(() => course.nodes.flatMap(node => node.prereq_ids.map<Edge>(source => {
     const active = source === gapTargetId && node.id === currentNodeId;
     const sourceLevel = course.nodes.find(candidate => candidate.id === source)?.level ?? node.level;
@@ -86,10 +79,10 @@ export function ConceptDagPanel({ course, nodeStates, currentNodeId, gapTargetId
     <aside className="panel concept-panel" aria-labelledby="concept-heading">
       <div className="panel-heading">
         <Workflow size={18} aria-hidden="true" />
-        <h2 id="concept-heading">Concept map</h2>
+        <h2 id="concept-heading">{copy.title}</h2>
       </div>
-      <p className="panel-description">{course.title}</p>
-      <div className="graph" aria-label="Interactive prerequisite graph">
+      <p className="panel-description" lang="en">{course.title}</p>
+      <div className="graph" aria-label={copy.label}>
         <ReactFlowProvider>
           <ReactFlow
             nodes={nodes}
@@ -105,6 +98,12 @@ export function ConceptDagPanel({ course, nodeStates, currentNodeId, gapTargetId
             edgesFocusable={false}
             elementsSelectable={false}
             zoomOnScroll={false}
+            ariaLabelConfig={{
+              "controls.ariaLabel": copy.controls,
+              "controls.zoomIn.ariaLabel": copy.zoomIn,
+              "controls.zoomOut.ariaLabel": copy.zoomOut,
+              "controls.fitView.ariaLabel": copy.fitView,
+            }}
             proOptions={{ hideAttribution: true }}
           >
             <Background gap={15} color="#d9d1c9" />
@@ -113,21 +112,24 @@ export function ConceptDagPanel({ course, nodeStates, currentNodeId, gapTargetId
         </ReactFlowProvider>
       </div>
       <nav className="node-navigator" aria-labelledby="navigator-heading">
-        <h3 id="navigator-heading">Node Navigator</h3>
+        <h3 id="navigator-heading">{copy.navigator}</h3>
         <ul>
           {course.nodes.map(node => (
             <li key={node.id}>
               <button type="button" aria-current={node.id === currentNodeId ? "true" : undefined}
                 onClick={() => onSelect(node.id)}>
-                <span className="node-level">L{node.level}<span className="sr-only">, level {node.level}</span></span>
+                <span className="node-level"><span aria-hidden="true">L{node.level}</span>
+                  <span className="sr-only">{workspace.level} {node.level}</span>
+                </span>
                 <span className="node-label">
-                  <span>{node.title}</span>
-                  <StatusPill status={nodeStates[node.id] ?? "UNVISITED"} />
+                  <span lang="en">{node.title}</span>
+                  <StatusPill status={nodeStates[node.id] ?? "UNVISITED"} lang={lang} />
                 </span>
                 {node.id === currentNodeId && <ArrowRight size={15} aria-hidden="true" />}
               </button>
               {node.prereq_ids.length > 0 && <span className="sr-only">
-                Prerequisites: {node.prereq_ids.map(id => course.nodes.find(candidate => candidate.id === id)?.title ?? id).join(", ")}
+                {workspace.prerequisites}: <span lang="en">{node.prereq_ids
+                  .map(id => course.nodes.find(candidate => candidate.id === id)?.title ?? id).join(", ")}</span>
               </span>}
             </li>
           ))}

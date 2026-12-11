@@ -13,6 +13,7 @@ const BodySchema = z.object({
   moduleId: z.string(),
   nodeId: z.string(),
   teachBackText: z.string().trim().min(10).max(1200),
+  lang: z.enum(["en", "zh"]).optional().default("en"),
 });
 
 export async function POST(request: Request) {
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid diagnosis input.", issues: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { moduleId, nodeId, teachBackText } = parsed.data;
+  const { moduleId, nodeId, teachBackText, lang } = parsed.data;
   const course = getCourseModule(moduleId);
   if (!course || !course.nodes.some(node => node.id === nodeId)) {
     return NextResponse.json({ error: "Unknown module or node." }, { status: 400 });
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
     return response;
   }
 
-  const { model, llm_error, ...diagnosis } = await diagnoseWithLlm({ course, currentNodeId: nodeId, teachBackText });
+  const { model, llm_error, ...diagnosis } = await diagnoseWithLlm({ course, currentNodeId: nodeId, teachBackText, lang });
   const attemptId = randomUUID();
   await db.insert(attempts).values({
     id: attemptId,

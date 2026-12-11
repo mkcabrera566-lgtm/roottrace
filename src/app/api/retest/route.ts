@@ -13,6 +13,7 @@ export const maxDuration = 30;
 const BodySchema = z.object({
   attemptId: z.string(),
   answerText: z.string().trim().min(5).max(800),
+  lang: z.enum(["en", "zh"]).optional().default("en"),
 });
 
 export async function POST(request: Request) {
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid retest input.", issues: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { attemptId, answerText } = parsed.data;
+  const { attemptId, answerText, lang } = parsed.data;
   const { sessionId, isNew } = await getOrCreateSession(request);
   const attempt = await db.query.attempts.findFirst({
     where: and(eq(attempts.id, attemptId), eq(attempts.session_id, sessionId)),
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
     retestQuestion: attempt.retest_question,
     retestRubric: attempt.retest_rubric,
     answerText,
+    lang,
   });
   const retestId = randomUUID();
   await db.insert(retests).values({
